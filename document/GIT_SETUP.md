@@ -25,33 +25,95 @@ git branch -M main
 
 ## 📤 코드 업로드
 
-### 1️⃣ 파일 추가
+### ⚠️ Remote에 이미 파일이 있는 경우 (현재 상황)
+
+GitHub에 README.md 등이 이미 있을 때:
+
+#### 방법 1: Pull 후 Merge (권장)
 
 ```bash
+# 1. 원격 변경사항 가져오기
+git pull origin main --allow-unrelated-histories
+
+# 2. 충돌 해결 (있다면)
+# README.md 등 충돌 파일 수정
+
+# 3. 파일 추가
+git add .
+
+# 4. 커밋
+git commit -m "Initial commit: 프로젝트 기본 구조 설정"
+
+# 5. 푸시
+git push -u origin main
+```
+
+#### 방법 2: Force Push (기존 내용 덮어쓰기 - 주의!)
+
+```bash
+# ⚠️ GitHub의 기존 내용이 삭제됩니다!
+git push -u origin main --force
+```
+
+#### 방법 3: 새로 시작
+
+```bash
+# 1. 기존 원격 저장소 연결 제거
+git remote remove origin
+
+# 2. 다시 연결
+git remote add origin https://github.com/yew0n12/OpsKit.git
+
+# 3. Pull
+git pull origin main --allow-unrelated-histories
+
+# 4. 추가 및 커밋
+git add .
+git commit -m "Merge: 로컬 프로젝트와 GitHub 저장소 병합"
+
+# 5. 푸시
+git push -u origin main
+```
+
+---
+
+## 🎯 빠른 해결 (현재 상황용)
+
+```bash
+# 터미널에서 실행
+cd c:\Users\user\Desktop\OpsKit
+
+# GitHub의 내용 가져오기
+git pull origin main --allow-unrelated-histories
+
 # 모든 파일 추가
 git add .
 
-# 또는 특정 파일만 추가
-git add frontend/
-git add backend/
-git add document/
-git add .gitignore
-```
+# 커밋
+git commit -m "Merge: 프로젝트 초기 설정 완료"
 
-### 2️⃣ 커밋
-
-```bash
-git commit -m "Initial commit: 프로젝트 기본 구조 설정"
-```
-
-### 3️⃣ 푸시
-
-```bash
-# 최초 푸시
+# 푸시
 git push -u origin main
+```
 
-# 이후 푸시
-git push
+### 충돌 발생 시
+
+만약 `document/Readme.md`와 GitHub의 `README.md`가 충돌한다면:
+
+```bash
+# 1. 충돌 파일 확인
+git status
+
+# 2. 수동으로 파일 수정하거나, 로컬 버전 사용
+git checkout --ours document/Readme.md
+
+# 또는 원격 버전 사용
+git checkout --theirs README.md
+
+# 3. 추가 및 커밋
+git add .
+git commit -m "Resolved merge conflicts"
+git push -u origin main
 ```
 
 ---
