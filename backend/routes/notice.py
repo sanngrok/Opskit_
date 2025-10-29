@@ -11,7 +11,7 @@ class NoticeRequest(BaseModel):
     location: str
     summary: str
     tags: Optional[List[str]] = []
-    template_id: Optional[int] = 1
+    template_id: Optional[int] = 1  
     count: Optional[int] = 3
 
 class RegenerateRequest(BaseModel):
@@ -56,3 +56,4 @@ async def regenerate_notice(request: RegenerateRequest):
             }
         }
     }
+   
