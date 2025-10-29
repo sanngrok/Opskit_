@@ -87,3 +87,4 @@ async def create_google_calendar_link(event_id: int):
             "google_calendar_url": f"https://calendar.google.com/calendar/render?action=TEMPLATE&text=Event_{event_id}"
         }
     }
+    
