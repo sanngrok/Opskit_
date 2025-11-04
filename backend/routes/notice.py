@@ -56,4 +56,3 @@ async def regenerate_notice(request: RegenerateRequest):
             }
         }
     }
-   
