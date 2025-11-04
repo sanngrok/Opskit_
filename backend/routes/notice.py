@@ -5,14 +5,16 @@ from datetime import datetime
 
 router = APIRouter()
 
+
 class NoticeRequest(BaseModel):
     title: str
     date: datetime
     location: str
     summary: str
     tags: Optional[List[str]] = []
-    template_id: Optional[int] = 1  
+    template_id: Optional[int] = 1
     count: Optional[int] = 3
+
 
 class RegenerateRequest(BaseModel):
     exclude_ids: List[str]
@@ -22,6 +24,7 @@ class RegenerateRequest(BaseModel):
     summary: str
     tags: Optional[List[str]] = []
     template_id: Optional[int] = 1
+
 
 @router.post("/generate")
 async def generate_notice(request: NoticeRequest):
@@ -41,6 +44,7 @@ async def generate_notice(request: NoticeRequest):
             "total": request.count
         }
     }
+
 
 @router.post("/regenerate")
 async def regenerate_notice(request: RegenerateRequest):
