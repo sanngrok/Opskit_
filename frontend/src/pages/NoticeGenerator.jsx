@@ -1,75 +1,78 @@
 import React from 'react';
 
 // --- 🎨 스타일 정의 ---
-const COMPLETION_PANEL_WIDTH = '280px';
+const COMPLETION_PANEL_WIDTH = '320px';
 const styles = {
   container: {
     display: 'flex',
-    backgroundColor: '#f5f5f5', // 전체 배경색
+    backgroundColor: '#FFFAFA;', // 전체 배경색
     minHeight: '100vh',
     fontFamily: 'Arial, sans-serif',
-    // 한국어 폰트가 지정되지 않아 Arial로 대체했지만, 실제 프로젝트에서는 noto-sans-kr 등을 사용하는 것이 좋습니다.
   },
   sidebar: {
-    width: '250px',
+    width: '252px',
     backgroundColor: 'white',
-    padding: '20px 0',
+    padding: '32px 32px',
     display: 'flex',
     flexDirection: 'column',
-    boxShadow: '2px 0 5px rgba(0, 0, 0, 0.05)',
-    position: 'sticky', // 스크롤 시 고정
+    position: 'sticky',
     top: 0,
     height: '100vh',
     alignItems: 'center',
   },
   logo: {
-    color: '#000',
-    fontSize: '24px',
-    fontWeight: 'bold',
-    marginBottom: '40px',
+    color: '#57F',
+    fontFamily: 'Plus Jakarta Sans',
+    fontSize: '32px',
+    fontStyle: 'normal',
+    fontWeight: 600,
+    lineHeight: '150%' /* 48px */,
+    letterSpacing: '0.64px',
     alignSelf: 'flex-start',
-    paddingLeft: '30px',
   },
   navItem: {
     width: '100%',
-    padding: '15px 30px',
+    padding: '10px 20px',
     cursor: 'pointer',
     display: 'flex',
     alignItems: 'center',
     gap: '12px',
-    color: '#666',
-    fontWeight: '500',
+    color: '#8E92BC',
+    fontWeight: '600',
     transition: 'all 0.2s ease',
   },
 
   activeNavItem: {
-    backgroundColor: '#f0f0f5', // 이미지에 맞춰 배경색 조정
+    backgroundColor: '#F5F5F7', // 이미지에 맞춰 배경색 조정
     color: '#000', // 이미지에 맞춰 텍스트 색상 조정
-    borderLeft: '3px solid #000', // 이미지에 맞춰 왼쪽 border로 변경 (원래 Figma에는 왼쪽 border는 안 보임)
-    fontWeight: 'bold',
   },
+
   mainContent: {
     flexGrow: 1,
-    padding: '30px',
-    // 우측 고정 패널 너비와 간격을 더해 패딩 설정
-    paddingRight: `calc(${COMPLETION_PANEL_WIDTH} + 50px)`,
+    display: 'flex', // 내부 요소들을 세로로 배열하기 위해 Flex 설정
+    flexDirection: 'column',
+    padding: '35px 35px 35px 35px', // 상하좌우 기본 패딩
+    // 우측 패널과의 충돌 방지를 위한 오른쪽 패딩 조정 (이미지 간격에 맞춤)
+    paddingRight: `calc(${COMPLETION_PANEL_WIDTH} + 35px)`,
     position: 'relative',
+    gap: '30px', // 헤더, 탭, 카드 영역 사이의 간격
   },
   header: {
     display: 'flex',
-    justifyContent: 'flex-end', // 오른쪽으로 정렬
+    justifyContent: 'space-between', // 양 끝 정렬 (제목/우측 아이콘)
     alignItems: 'center',
-    marginBottom: '30px',
-    paddingRight: '20px', // 우측 고정 패널과 간격 유지
   },
   titleContainer: {
     alignSelf: 'flex-start',
-    flexGrow: 1,
   },
   title: {
-    fontSize: '20px',
-    fontWeight: 'bold',
-    color: '#333',
+    color: '#141522',
+    fontFamily: 'Poppins',
+    fontSize: '24px',
+    fontStyle: 'normal',
+    fontWeight: 600,
+    lineHeight: '150%',
+    letterSpacing: '-0.72px',
   },
   mainPanel: {
     display: 'flex',
@@ -79,7 +82,7 @@ const styles = {
   taskPanel: {
     flex: 1,
     backgroundColor: 'white',
-    padding: '25px',
+    padding: '20x',
     borderRadius: '8px',
     boxShadow: '0 2px 10px rgba(0, 0, 0, 0.05)',
     minHeight: '650px', // 최소 높이 지정하여 우측 패널과 대략적인 비율 맞추기
@@ -117,9 +120,10 @@ const styles = {
   // 입력 필드 공통 스타일
   inputField: {
     width: 'calc(100% - 20px)',
-    padding: '10px',
+    padding: '10px 14px',
     border: '1px solid #ddd',
     borderRadius: '5px',
+    alignItems: 'center',
     fontSize: '15px',
   },
 };
@@ -127,7 +131,7 @@ const styles = {
 // --- 🛠️ 컴포넌트 구현 ---
 function CalendarView() {
   // 디자인 이미지와 동일한 탭 상태
-  const topTabs = ['작업 등록', '폼 통계', '공지 작성'];
+  const topTabs = [];
   const activeTopTab = '공지 작성';
   const subTabs = ['회의', '모집', '행사', '공지', '변경', '사재문'];
   const activeSubTab = '공지'; // 디자인 이미지에서는 '공지'가 선택되어 있지 않지만, 편의상 '공지'로 설정
@@ -347,16 +351,7 @@ function CalendarView() {
           <div style={{ fontWeight: 'bold', marginBottom: '10px' }}>
             [Semicolon; 2025-1 Feedback 설문]
           </div>
-          <p style={{ fontSize: '14px', lineHeight: '1.6' }}>
-            안녕하세요, Semicolon; 5기 운영진입니다.
-          </p>
-          <p style={{ fontSize: '14px', lineHeight: '1.6', marginTop: '10px' }}>
-            모두 방학 잘 보내고 계신가요?
-          </p>
-          <p style={{ fontSize: '14px', lineHeight: '1.6', marginTop: '15px' }}>
-            2025년도 1학기를 마무리하며, 그간의 활동에 대한 피드백 설문을
-            진행하고자 합니다.
-          </p>
+          <p style={{ fontSize: '14px', lineHeight: '1.6' }}>안녕하세요.</p>
           <p
             style={{
               fontSize: '14px',
@@ -365,7 +360,7 @@ function CalendarView() {
               paddingLeft: '8px',
             }}
           >
-            📌 **설문 기간: 2025년 7월 30일(수) ~ 2025년 8월 10일(일)**
+            📌 **설문 기간: 0000.00.00~0000.00.00**
           </p>
         </div>
 
