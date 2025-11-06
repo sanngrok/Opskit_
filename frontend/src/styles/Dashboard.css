@@ -1,0 +1,455 @@
+:root{
+  --bg:#fbf8f7;
+  --panel:#ffffff;
+  --muted:#8b8b8b;
+  --accent:#6d5ef8;
+  --border:#eee6e6;
+  --shadow:0 6px 18px rgba(30,30,30,0.06);
+  --radius:12px;
+  --text:#212121;
+  --soft:#faf6f5;
+}
+
+*{ box-sizing:border-box; }
+body,html,#root{ height:100%; }
+
+.label{
+    font-size:24px;
+    font-weight:700;
+    margin-bottom:4px;
+}
+
+.dashboard-wrap{
+  min-height:100vh;
+  display:flex;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+}
+
+/* ===== SIDEBAR (강화 디자인 반영) ===== */
+.sidebar {
+  width: 180px;
+  background: linear-gradient(160deg, #f5f3ff 0%, #ffffff 30%, #e8e6ff 100%);
+  border-right: 1px solid var(--border);
+  padding: 40px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 24px;
+  box-shadow: inset -2px 0 6px rgba(109, 94, 248, 0.06);
+  transition: all 0.3s ease;
+}
+
+.logo {
+  width: 72px;
+  height: 72px;
+  background: linear-gradient(135deg, var(--accent), #857aff);
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(109, 94, 248, 0.25);
+  font-size: 20px;
+  margin-bottom: 10px;
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.nav-item {
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 12px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.nav-item:hover {
+  background: rgba(109, 94, 248, 0.08);
+  color: var(--accent);
+  transform: translateX(4px);
+}
+
+.nav-item.active {
+  background: linear-gradient(90deg, rgba(109,94,248,0.15), rgba(109,94,248,0.05));
+  color: var(--accent);
+  font-weight: 600;
+  border-left: 4px solid var(--accent);
+  padding-left: 16px;
+}
+
+/* ===== CONTENT AREA ===== */
+.content-area{
+  flex:1;
+  padding:28px;
+  display:flex;
+  flex-direction:column;
+  gap:18px;
+}
+
+.content-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+.greeting{ margin:0; font-size:18px; }
+.greeting-sub{ margin:0; color:var(--muted); font-size:13px; }
+
+.header-right{ display:flex; align-items:center; gap:12px; }
+.search{
+  padding:10px 12px;
+  border-radius:10px;
+  border:1px solid var(--border);
+  background:var(--panel);
+  min-width:240px;
+}
+.avatar{
+  width:40px;
+  height:40px;
+  border-radius:50%;
+  background:linear-gradient(135deg,#fff,#f6f3ff);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  box-shadow:var(--shadow);
+  font-weight:600;
+}
+
+/* ===== BUTTONS ===== */
+.btn.primary{
+  background:var(--accent);
+  color:#fff;
+  border:none;
+  padding:10px 16px;
+  border-radius:8px;
+  cursor:pointer;
+  font-weight:600;
+  box-shadow:0 4px 12px rgba(109,94,248,0.3);
+}
+
+.btn.ghost{
+  background:transparent;
+  color:var(--accent);
+  border:2px solid var(--accent);
+  padding:8px 14px;
+  border-radius:8px;
+  cursor:pointer;
+  font-weight:600;
+  transition:all 0.2s ease;
+}
+
+/* ===== MAIN GRID ===== */
+.main-grid{
+  display:grid;
+  grid-template-columns: 1fr 320px;
+  gap:18px;
+  align-items:start;
+}
+
+.card{
+  background:var(--panel);
+  border-radius:var(--radius);
+  padding: 20px;
+  box-shadow:var(--shadow);
+  border:1px solid var(--border);
+}
+
+/* main column */
+.main-col{ display:flex; flex-direction:column; gap:14px; }
+
+/* ===== 개선된 탭 카드 디자인 ===== */
+.tabs-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tabs {
+  display: flex;
+  gap: 10px;
+  background: var(--soft);
+  border-radius: 10px;
+  padding: 6px;
+  border: 1px solid var(--border);
+}
+
+.tab {
+  flex: 1;
+  text-align: center;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 0;
+  font-weight: 500;
+  cursor: pointer;
+  color: var(--muted);
+  transition: all 0.2s ease;
+}
+
+.tab:hover {
+  background: rgba(109, 94, 248, 0.06);
+  color: var(--accent);
+}
+
+.tab.active {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+  box-shadow: 0 2px 8px rgba(109, 94, 248, 0.25);
+}
+
+/* ===== 폼 전체 영역 크기 조정 ===== */
+.form-section {
+  background: var(--panel);
+  border-radius: var(--radius);
+  padding: 28px 32px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  min-height: 380px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ===== 입력 필드 스타일 강화 ===== */
+.input-label {
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 16px;
+  display: block;
+}
+
+.input,
+.textarea {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  margin-top: 8px;
+  background: #fff;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.5;
+  transition: all 0.2s ease;
+}
+
+.input:focus,
+.textarea:focus {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(109, 94, 248, 0.15);
+}
+
+/* ===== textarea 확장 및 줄바꿈 개선 ===== */
+.textarea {
+  min-height: 160px;
+  resize: vertical;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+/* ===== actions 버튼 위치 여유 추가 ===== */
+.actions {
+  margin-top: 20px;
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+/* ===== 미니 캘린더 디자인 ===== */
+/* ===== 캘린더 카드 확장 ===== */
+.calendar-card {
+  padding: 24px;
+  background: var(--panel);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  min-height: 250px; /* 전체 박스 높이 약간 늘림 */
+}
+
+.calendar-header {
+  text-align: center;
+  font-weight: 700;
+  margin-bottom: 12px;
+  color: var(--accent);
+  font-size: 15px;
+}
+
+.calendar-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+}
+
+.day {
+  text-align: center;
+  padding: 14px 0; /* 세로 길이 늘림 */
+  border-radius: 10px; /* 살짝 둥글게 */
+  font-size: 14px;
+  background: var(--soft);
+  transition: all 0.2s ease;
+  box-shadow: inset 0 -1px 0 rgba(0,0,0,0.05);
+  cursor: pointer;
+}
+
+.day.selected {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  transform: scale(1.05);
+  box-shadow: 0 3px 8px rgba(109, 94, 248, 0.3);
+}
+
+.day:hover {
+  background: rgba(109, 94, 248, 0.1);
+  color: var(--accent);
+  cursor: pointer;
+  transform: translateY(-2px);
+}
+
+.day.today {
+  background: var(--accent);
+  color: white;
+  font-weight: 600;
+  box-shadow: 0 3px 8px rgba(109, 94, 248, 0.3);
+}
+
+/* ===== 업로드 카드 개선 ===== */
+.upload-card {
+  margin-top: 24px; /* 기존 카드와의 거리 넓힘 */
+  padding: 32px; /* 내부 여백도 약간 확대 */
+  background: var(--panel);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  text-align: center;
+  min-height: 280px; /* CSV 업로드 칸 크기도 조금 키움 */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+
+.upload-illustration {
+  font-size: 44px; /* 아이콘 좀 더 크게 */
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.upload-title {
+  font-weight: 700;
+  text-align: center;
+  margin: 8px 0 4px;
+  font-size: 16px;
+}
+
+.upload-sub {
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+  margin-bottom: 18px;
+  line-height: 1.4;
+}
+
+/* ===== 업로드 버튼 (Drop 영역) 개선 ===== */
+.upload-btn {
+  width: 100%;
+  padding: 16px 20px; /* 조금 더 커짐 */
+  border-radius: 20px; /* 더 둥글게 */
+  border: 2px dashed var(--border);
+  background: #f8f6ff;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent);
+  transition: all 0.25s ease;
+}
+
+.upload-btn:hover {
+  background: rgba(109, 94, 248, 0.08);
+  border-color: var(--accent);
+  transform: scale(1.03);
+  box-shadow: 0 2px 8px rgba(109, 94, 248, 0.15);
+}
+
+/* ===== FOOTER ===== */
+.content-footer {
+  text-align:center;
+  color:var(--muted);
+  padding:8px 0;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width:1000px){
+  .main-grid{ grid-template-columns: 1fr; }
+  .sidebar{ display:none; }
+  .content-area{ padding:16px; }
+}
+
+/* ===== Pending/Approved/Completed 공통 작업 카드 구분 강화 ===== */
+.task-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px; /* 카드 간격 추가 */
+}
+
+.task-box {
+  background: #ffffff;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 18px 20px;
+  box-shadow: 0 3px 10px rgba(109, 94, 248, 0.08);
+  transition: all 0.25s ease;
+}
+
+.task-box:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 14px rgba(109, 94, 248, 0.12);
+}
+
+/* ===== 공지사항(최근 공지) 카드 스타일 강화 ===== */
+.notice-boxes {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.notice-item-box {
+  background: #fdfcff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 16px;
+  box-shadow: 0 2px 8px rgba(109, 94, 248, 0.08);
+  transition: all 0.25s ease;
+}
+
+.notice-item-box:hover {
+  background: #f8f6ff;
+  box-shadow: 0 4px 12px rgba(109, 94, 248, 0.12);
+  transform: scale(1.01);
+}
+
+/* 제목과 날짜를 시각적으로 분리 */
+.notice-item-box strong {
+  display: block;
+  font-size: 15px;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.notice-item-box p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
