@@ -1,13 +1,18 @@
-import React from 'react';
+import React, { useState } from 'react';
 
 // --- 🎨 스타일 정의 ---
 const COMPLETION_PANEL_WIDTH = '320px';
+const BORDER_COLOR = '#ddd';
+const PRIMARY_COLOR = '#4454EE';
+const LIGHT_HOVER_COLOR = '#F0F0FF';
+
 const styles = {
   container: {
     display: 'flex',
-    backgroundColor: '#FFFAFA;', // 전체 배경색
+    backgroundColor: '#FFFAFA',
     minHeight: '100vh',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily: 'Inter, Arial, sans-serif',
+    color: '#141522',
   },
   sidebar: {
     width: '252px',
@@ -19,47 +24,49 @@ const styles = {
     top: 0,
     height: '100vh',
     alignItems: 'center',
+    boxShadow: '2px 0 10px rgba(0, 0, 0, 0.03)',
   },
   logo: {
-    color: '#57F',
-    fontFamily: 'Plus Jakarta Sans',
+    color: PRIMARY_COLOR,
+    fontFamily: 'Poppins, sans-serif',
     fontSize: '32px',
     fontStyle: 'normal',
-    fontWeight: 600,
-    lineHeight: '150%' /* 48px */,
+    fontWeight: 700,
+    lineHeight: '150%',
     letterSpacing: '0.64px',
     alignSelf: 'flex-start',
+    marginBottom: '40px',
   },
   navItem: {
     width: '100%',
-    padding: '10px 20px',
+    padding: '12px 15px',
     cursor: 'pointer',
     display: 'flex',
     alignItems: 'center',
+    borderRadius: '8px',
     gap: '12px',
     color: '#8E92BC',
     fontWeight: '600',
     transition: 'all 0.2s ease',
+    marginBottom: '8px',
   },
-
   activeNavItem: {
-    backgroundColor: '#F5F5F7', // 이미지에 맞춰 배경색 조정
-    color: '#000', // 이미지에 맞춰 텍스트 색상 조정
+    backgroundColor: '#F5F5F7',
+    color: '#141522',
+    fontWeight: '700',
   },
-
   mainContent: {
     flexGrow: 1,
-    display: 'flex', // 내부 요소들을 세로로 배열하기 위해 Flex 설정
+    display: 'flex',
     flexDirection: 'column',
-    padding: '35px 35px 35px 35px', // 상하좌우 기본 패딩
-    // 우측 패널과의 충돌 방지를 위한 오른쪽 패딩 조정 (이미지 간격에 맞춤)
-    paddingRight: `calc(${COMPLETION_PANEL_WIDTH} + 35px)`,
+    padding: '30px 30px',
+    paddingRight: `calc(${COMPLETION_PANEL_WIDTH} + 50px)`,
     position: 'relative',
-    gap: '30px', // 헤더, 탭, 카드 영역 사이의 간격
+    gap: '30px',
   },
   header: {
     display: 'flex',
-    justifyContent: 'space-between', // 양 끝 정렬 (제목/우측 아이콘)
+    justifyContent: 'space-between',
     alignItems: 'center',
   },
   titleContainer: {
@@ -82,19 +89,19 @@ const styles = {
   taskPanel: {
     flex: 1,
     backgroundColor: 'white',
-    padding: '20x',
-    borderRadius: '8px',
-    boxShadow: '0 2px 10px rgba(0, 0, 0, 0.05)',
-    minHeight: '650px', // 최소 높이 지정하여 우측 패널과 대략적인 비율 맞추기
+    padding: '30px',
+    borderRadius: '12px',
+    boxShadow: '0 4px 20px rgba(0, 0, 0, 0.05)',
+    minHeight: '650px',
   },
   searchBarContainer: {
     position: 'relative',
     marginBottom: '30px',
     backgroundColor: '#fff',
-    border: '1px solid #ddd',
-    borderRadius: '5px',
+    border: `1px solid ${BORDER_COLOR}`,
+    borderRadius: '8px',
     padding: '0 15px',
-    height: '40px',
+    height: '45px',
     display: 'flex',
     alignItems: 'center',
   },
@@ -103,15 +110,16 @@ const styles = {
     outline: 'none',
     flexGrow: 1,
     fontSize: '15px',
+    color: '#333',
   },
   completionPanel: {
     width: COMPLETION_PANEL_WIDTH,
     backgroundColor: 'white',
-    padding: '20px',
-    borderRadius: '8px',
-    boxShadow: '0 2px 10px rgba(0, 0, 0, 0.05)',
+    padding: '25px',
+    borderRadius: '12px',
+    boxShadow: '0 4px 20px rgba(0, 0, 0, 0.05)',
     position: 'fixed',
-    right: '20px',
+    right: '30px',
     top: '30px',
     height: 'calc(100vh - 60px)',
     overflowY: 'auto',
@@ -119,22 +127,63 @@ const styles = {
   },
   // 입력 필드 공통 스타일
   inputField: {
-    width: 'calc(100% - 20px)',
-    padding: '10px 14px',
-    border: '1px solid #ddd',
-    borderRadius: '5px',
-    alignItems: 'center',
+    width: '100%',
+    padding: '12px 14px',
+    border: `1px solid ${BORDER_COLOR}`,
+    borderRadius: '8px',
     fontSize: '15px',
+    boxSizing: 'border-box',
+    transition: 'border-color 0.2s',
+  },
+  dateButton: {
+    width: '40px',
+    height: '40px',
+    minWidth: '40px',
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    fontSize: '14px',
+    cursor: 'pointer',
+    borderRadius: '10px',
+    border: `1px solid ${BORDER_COLOR}`,
+    fontWeight: '600',
+    transition: 'all 0.1s ease',
+    userSelect: 'none', // 텍스트 드래그 방지
   },
 };
 
 // --- 🛠️ 컴포넌트 구현 ---
 function CalendarView() {
-  // 디자인 이미지와 동일한 탭 상태
-  const topTabs = [];
-  const activeTopTab = '공지 작성';
-  const subTabs = ['회의', '모집', '행사', '공지', '변경', '사재문'];
-  const activeSubTab = '공지'; // 디자인 이미지에서는 '공지'가 선택되어 있지 않지만, 편의상 '공지'로 설정
+  const [activeSubTab, setActiveSubTab] = useState('공지');
+  const [selectedDate, setSelectedDate] = useState('11'); // 11일로 초기 선택 (이미지 기반)
+  const [hoveredDate, setHoveredDate] = useState(null); // 호버 상태 관리
+
+  const subTabs = ['회의', '모집', '행사', '공지', '변경', '사과문'];
+  const datesToShow = [
+    { day: 'Mon', date: '10' },
+    { day: 'Tue', date: '11', isSelected: true },
+    { day: 'Wed', date: '12' },
+    { day: 'Thu', date: '13' },
+    { day: 'Fri', date: '14' },
+    { day: 'Sat', date: '15' },
+    { day: 'Sun', date: '16' },
+  ];
+
+  // 날짜 버튼 스타일을 계산하는 함수
+  const getDateStyle = (dateItem) => {
+    const isSelected = dateItem.date === selectedDate;
+    const isHovered = dateItem.date === hoveredDate && !isSelected;
+
+    const baseColor = isHovered ? LIGHT_HOVER_COLOR : 'white';
+
+    return {
+      ...styles.dateButton,
+      backgroundColor: isSelected ? PRIMARY_COLOR : baseColor,
+      color: isSelected ? 'white' : '#333',
+      border: isSelected ? 'none' : `1px solid ${BORDER_COLOR}`,
+      boxShadow: isSelected ? '0 3px 6px rgba(68, 84, 238, 0.3)' : 'none',
+    };
+  };
 
   const renderHeader = () => (
     <div style={styles.header}>
@@ -144,7 +193,7 @@ function CalendarView() {
           작성자
           <br />
           <span
-            style={{ fontSize: '14px', fontWeight: 'normal', color: '#666' }}
+            style={{ fontSize: '16px', fontWeight: 'normal', color: '#666' }}
           >
             공지글을 만들어보세요!
           </span>
@@ -152,73 +201,92 @@ function CalendarView() {
       </div>
 
       {/* 우측 상단 유저 아이콘 및 달력 UI */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-        <span style={{ color: '#999', cursor: 'pointer' }}>🔔</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '30px' }}>
+        <span style={{ color: '#999', cursor: 'pointer', fontSize: '20px' }}>
+          🔔
+        </span>
         <img
-          src="https://via.placeholder.com/40"
+          src="https://placehold.co/40x40/57F/ffffff?text=U"
           alt="프로필 이미지"
           style={{
             width: '40px',
             height: '40px',
             borderRadius: '50%',
             objectFit: 'cover',
+            boxShadow: '0 2px 5px rgba(0, 0, 0, 0.1)',
           }}
         />
 
-        {/* 달력 UI */}
+        {/* 달력 UI (이미지 B165FB 기반) */}
         <div
           style={{
             display: 'flex',
+            flexDirection: 'column',
             alignItems: 'center',
-            gap: '5px',
-            color: '#666',
-            fontSize: '14px',
+            gap: '10px',
           }}
         >
-          <span style={{ cursor: 'pointer', padding: '5px' }}>&lt;</span>
-          <span style={{ fontWeight: 'bold' }}>July 2024</span>
-          <span style={{ cursor: 'pointer', padding: '5px' }}>&gt;</span>
-
-          {/* 날짜 그리드 */}
-          <div style={{ display: 'flex', gap: '5px', marginLeft: '10px' }}>
-            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, index) => (
-              <div
-                key={day + index}
-                style={{
-                  width: '25px',
-                  height: '25px',
-                  display: 'flex',
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  color: index === 0 || index === 6 ? '#ff6666' : '#666',
-                  fontSize: '12px',
-                }}
-              >
-                {day}
-              </div>
-            ))}
+          {/* 월/년도 헤더 */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '15px',
+              color: '#333',
+              fontSize: '16px',
+              fontWeight: 'bold',
+            }}
+          >
+            <span style={{ cursor: 'pointer', padding: '5px' }}>{'<'}</span>
+            <span>11월 2025</span> {/* 이미지에 맞춘 날짜 형식 */}
+            <span style={{ cursor: 'pointer', padding: '5px' }}>{'>'}</span>
           </div>
-          <div style={{ display: 'flex', gap: '5px' }}>
-            {['10', '11', '12', '13', '14', '15', '16'].map((date) => (
-              <div
-                key={date}
-                style={{
-                  width: '25px',
-                  height: '25px',
-                  backgroundColor: date === '14' ? '#0056b3' : 'white',
-                  color: date === '14' ? 'white' : '#666',
-                  borderRadius: '4px',
-                  display: 'flex',
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  fontSize: '12px',
-                  cursor: 'pointer',
-                  border: date !== '14' ? '1px solid #eee' : 'none',
-                }}
-              >
-                {date}
-              </div>
-            ))}
+
+          {/* 날짜 그리드 (요일 및 날짜) */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+            {/* 요일 (Mon, Tue, Wed...) */}
+            <div
+              style={{
+                display: 'flex',
+                gap: '10px',
+                justifyContent: 'center',
+                color: '#666',
+                fontSize: '12px',
+                fontWeight: '600',
+              }}
+            >
+              {datesToShow.map((item, index) => (
+                <div
+                  key={'day' + index}
+                  style={{ width: '40px', textAlign: 'center' }}
+                >
+                  {item.day}
+                </div>
+              ))}
+            </div>
+
+            {/* 날짜 버튼 */}
+            <div
+              style={{
+                display: 'flex',
+                gap: '10px',
+                justifyContent: 'center',
+              }}
+            >
+              {datesToShow.map((item) => {
+                return (
+                  <div
+                    key={item.date}
+                    style={getDateStyle(item)}
+                    onClick={() => setSelectedDate(item.date)}
+                    onMouseEnter={() => setHoveredDate(item.date)}
+                    onMouseLeave={() => setHoveredDate(null)}
+                  >
+                    {item.date}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
@@ -227,32 +295,6 @@ function CalendarView() {
 
   const renderTaskPanel = () => (
     <div style={styles.taskPanel}>
-      {/* 상단 탭 네비게이션 */}
-      <div
-        style={{
-          display: 'flex',
-          gap: '15px',
-          marginBottom: '20px',
-          borderBottom: '2px solid #eee',
-          paddingBottom: '10px',
-        }}
-      >
-        {topTabs.map((item) => (
-          <span
-            key={item}
-            style={{
-              fontWeight: item === activeTopTab ? 'bold' : 'normal',
-              color: item === activeTopTab ? '#333' : '#999',
-              paddingBottom: '5px',
-              borderBottom: item === activeTopTab ? '2px solid #333' : 'none',
-              cursor: 'pointer',
-            }}
-          >
-            {item}
-          </span>
-        ))}
-      </div>
-
       {/* 검색 바 */}
       <div style={styles.searchBarContainer}>
         <input
@@ -264,7 +306,7 @@ function CalendarView() {
       </div>
 
       {/* 공지글 작성 섹션 */}
-      <h2 style={{ fontSize: '18px', marginBottom: '20px', fontWeight: '600' }}>
+      <h2 style={{ fontSize: '20px', marginBottom: '25px', fontWeight: '700' }}>
         공지글 작성
       </h2>
 
@@ -272,7 +314,7 @@ function CalendarView() {
       <div
         style={{
           display: 'flex',
-          gap: '15px',
+          gap: '20px',
           marginBottom: '30px',
           fontSize: '14px',
         }}
@@ -282,7 +324,11 @@ function CalendarView() {
             key={item}
             style={{ display: 'flex', alignItems: 'center', gap: '5px' }}
           >
-            <input type="checkbox" checked={item === activeSubTab} readOnly />
+            <input
+              type="checkbox"
+              checked={item === activeSubTab}
+              onChange={() => setActiveSubTab(item)}
+            />
             {item}
           </label>
         ))}
@@ -290,12 +336,12 @@ function CalendarView() {
 
       {/* 입력 필드 그룹 */}
       {['이름', '장소', '요약', '행사', '마감일'].map((label) => (
-        <div key={label} style={{ marginBottom: '15px' }}>
+        <div key={label} style={{ marginBottom: '20px' }}>
           <div
             style={{
               fontSize: '14px',
               color: '#333',
-              marginBottom: '5px',
+              marginBottom: '8px',
               fontWeight: '600',
             }}
           >
@@ -304,9 +350,8 @@ function CalendarView() {
           <input
             type="text"
             style={styles.inputField}
-            defaultValue={
-              label === '마감일' ? '04/09/2024' : label === '이름' ? 's' : 'd'
-            }
+            // placeholder 속성 제거
+            // defaultValue/value 속성 제거
           />
         </div>
       ))}
@@ -314,16 +359,22 @@ function CalendarView() {
       {/* 작성 버튼 */}
       <button
         style={{
-          backgroundColor: '#0066cc',
+          backgroundColor: PRIMARY_COLOR,
           color: 'white',
           padding: '12px 25px',
           border: 'none',
-          borderRadius: '5px',
+          borderRadius: '8px',
           marginTop: '20px',
           cursor: 'pointer',
           fontWeight: 'bold',
-          alignSelf: 'flex-start', // 왼쪽 정렬
+          alignSelf: 'flex-start',
+          boxShadow: '0 4px 10px rgba(68, 84, 238, 0.4)',
+          transition: 'background-color 0.2s',
         }}
+        onMouseOver={(e) => (e.currentTarget.style.backgroundColor = '#5868FF')}
+        onMouseOut={(e) =>
+          (e.currentTarget.style.backgroundColor = PRIMARY_COLOR)
+        }
       >
         공지글 작성하기
       </button>
@@ -332,52 +383,76 @@ function CalendarView() {
 
   const renderCompletionPanel = () => (
     <div style={styles.completionPanel}>
-      <h2 style={{ fontSize: '18px', marginBottom: '15px', fontWeight: '600' }}>
+      <h2 style={{ fontSize: '20px', marginBottom: '20px', fontWeight: '700' }}>
         공지글 작성 완료!
       </h2>
       <div
         style={{
-          border: '1px solid #ddd',
-          padding: '15px',
-          borderRadius: '5px',
-          backgroundColor: '#fff', // 배경색 흰색으로 변경
-          flexGrow: 1, // 남은 공간 모두 차지
+          border: `1px solid ${BORDER_COLOR}`,
+          padding: '20px',
+          borderRadius: '8px',
+          backgroundColor: '#f9f9f9',
+          height: 'calc(100% - 70px)',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
         }}
       >
-        <div>
-          <div style={{ fontWeight: 'bold', marginBottom: '10px' }}>
+        {/* 공지글 내용 영역 */}
+        <div style={{ flexGrow: 1, overflowY: 'auto' }}>
+          <div
+            style={{
+              fontWeight: 'bold',
+              fontSize: '16px',
+              marginBottom: '15px',
+              color: '#141522',
+            }}
+          >
             [Semicolon; 2025-1 Feedback 설문]
           </div>
-          <p style={{ fontSize: '14px', lineHeight: '1.6' }}>안녕하세요.</p>
-          <p
+          <p style={{ fontSize: '14px', lineHeight: '1.7', color: '#333' }}>
+            안녕
+          </p>
+          <div
             style={{
               fontSize: '14px',
               lineHeight: '1.6',
-              marginTop: '15px',
-              paddingLeft: '8px',
+              marginTop: '20px',
+              padding: '10px',
+              backgroundColor: '#fff',
+              borderLeft: `4px solid ${PRIMARY_COLOR}`,
+              borderRadius: '4px',
+              color: '#333',
             }}
           >
-            📌 **설문 기간: 0000.00.00~0000.00.00**
-          </p>
+            📌 **설문 기간: 0000.00.00 ~ 0000.00.00**
+            <br />
+            📍 **링크: [설문 링크 삽입]**
+          </div>
         </div>
 
         {/* 버튼 영역 */}
         <div style={{ textAlign: 'right', marginTop: '20px' }}>
           <button
             style={{
-              backgroundColor: '#1b5e20', // 이미지에 맞춰 짙은 녹색으로 변경
+              backgroundColor: '#1b5e20', // 진한 녹색
               color: 'white',
               padding: '10px 20px',
               border: 'none',
-              borderRadius: '5px',
+              borderRadius: '8px',
               cursor: 'pointer',
               fontWeight: 'bold',
+              boxShadow: '0 2px 5px rgba(27, 94, 32, 0.4)',
+              transition: 'background-color 0.2s',
             }}
+            onMouseOver={(e) =>
+              (e.currentTarget.style.backgroundColor = '#2e7d32')
+            }
+            onMouseOut={(e) =>
+              (e.currentTarget.style.backgroundColor = '#1b5e20')
+            }
           >
-            다시 출력
+            게시하기
           </button>
         </div>
       </div>
