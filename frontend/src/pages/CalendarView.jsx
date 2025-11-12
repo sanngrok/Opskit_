@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
@@ -7,96 +7,101 @@ import allLocales from '@fullcalendar/core/locales-all';
 
 // --- 2. 컴포넌트 스타일 정의 ---
 const styles = {
-  container: {
-    padding: '30px',
-    backgroundColor: '#f5f5f5',
-    minHeight: '100vh',
-    fontFamily: 'Arial, sans-serif',
-  },
-  calendarBox: {
-    backgroundColor: 'white',
-    padding: '20px',
-    borderRadius: '12px',
-    boxShadow: '0 4px 20px rgba(0, 0, 0, 0.1)',
-  },
-  header: {
-    marginBottom: '20px',
-    fontSize: '24px',
-    fontWeight: 'bold',
-    color: '#333',
-    borderBottom: '2px solid #ddd',
-    paddingBottom: '10px',
-  },
+  container: { padding: '30px', background: '#f5f5f5', minHeight: '100vh', fontFamily: 'Arial, sans-serif' },
+  header: { marginBottom: 16, fontSize: 24, fontWeight: 'bold' },
+  calendarBox: { background: '#fff', borderRadius: 12, padding: 16, boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }
 };
+
+const LS_KEY = 'ops_calendar_events_v1';
 
 /**
  * 기능정의서와 데이터 정의를 기반으로 구현된 단일 캘린더 웹 컴포넌트
  * @returns {JSX.Element}
  */
 function CalendarWeb() {
-  const [viewTitle, setViewTitle] = useState('Loading Calendar...');
+  const [events, setEvents] = useState([]);
+  const calendarRef = useRef(null);
 
-  // 캘린더 상태 및 옵션 정의
+  // localStorage helpers
+  const loadLocal = () => {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const saveLocal = (list) => {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(list)); } catch {}
+  };
+
+  // 초기 로드
+  useEffect(() => {
+    setEvents(loadLocal());
+  }, []);
+
+  // ID 생성
+  const genId = () => `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+  // FullCalendar 옵션
   const calendarOptions = {
-    // 기능 정의: 뷰 전환 및 한국어 지원
     plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin],
-    initialView: 'dayGridMonth', // 기본 월간 뷰
-    locale: 'ko', // 한국어 설정
+    initialView: 'dayGridMonth',
     locales: allLocales,
-
-    // 기능 정의: 툴바 구성 (월, 주, 오늘 버튼 포함)
+    locale: 'ko',
     headerToolbar: {
       left: 'prev,next today',
       center: 'title',
-      right: 'dayGridMonth,timeGridWeek,timeGridDay',
+      right: 'dayGridMonth,timeGridWeek,timeGridDay'
     },
-
-    // 기타 기능 정의
-    editable: true, // 드래그 앤 드롭으로 이벤트 수정 가능
-    selectable: true, // 날짜 범위 선택 가능
-
-    // 날짜/시간 포맷: 기능 정의에 맞게 설정 필요 (예: 월요일 10시)
-    eventTimeFormat: {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
+    selectable: true,
+    editable: true,
+    events,
+    select: (info) => {
+      const title = window.prompt('이벤트 제목을 입력하세요:');
+      if (!title || !title.trim()) return;
+      const ev = {
+        id: genId(),
+        title: title.trim(),
+        start: info.startStr,
+        end: info.endStr,
+        allDay: info.allDay
+      };
+      setEvents(prev => {
+        const next = prev.concat(ev);
+        saveLocal(next);
+        return next;
+      });
     },
-
-    // 캘린더 타이틀 업데이트
-    datesSet: (dateInfo) => {
-      // FullCalendar의 datesSet을 이용해 현재 뷰 타이틀을 업데이트합니다.
-      setViewTitle(dateInfo.view.title);
-    },
-
-    // 이벤트 클릭 핸들러 (상세 보기 기능)
     eventClick: (clickInfo) => {
-      alert(
-        `이벤트 상세: ${clickInfo.event.title} (${clickInfo.event.startStr})`
-      );
-      // 기능 정의: 이벤트 상세 모달을 띄우는 로직 구현 필요
+      if (!window.confirm(`"${clickInfo.event.title}" 삭제하시겠습니까?`)) return;
+      const id = clickInfo.event.id;
+      setEvents(prev => {
+        const next = prev.filter(e => e.id !== id);
+        saveLocal(next);
+        return next;
+      });
+      clickInfo.event.remove();
     },
-
-    // 날짜 선택 핸들러 (새 이벤트 생성 기능)
-    select: (selectionInfo) => {
-      let title = prompt('새로운 이벤트 제목을 입력하세요:');
-      if (title) {
-        // 기능 정의: API를 통해 새 이벤트를 저장하는 로직 구현 필요
-        calendarRef.current.getApi().addEvent({
-          title: title,
-          start: selectionInfo.startStr,
-          end: selectionInfo.endStr,
-          allDay: selectionInfo.allDay,
-          color: '#0056b3',
-        });
-      }
-    },
+    eventChange: (changeInfo) => {
+      const e = changeInfo.event;
+      setEvents(prev => {
+        const next = prev.map(ev =>
+          ev.id === e.id
+            ? { ...ev, title: e.title, start: e.start, end: e.end, allDay: e.allDay }
+            : ev
+        );
+        saveLocal(next);
+        return next;
+      });
+    }
   };
-
-  const calendarRef = React.createRef();
 
   return (
     <div style={styles.container}>
-      <div style={styles.header}></div>
+      <div style={styles.header}>🗓️ 캘린더</div>
       <div style={styles.calendarBox}>
         <FullCalendar ref={calendarRef} {...calendarOptions} />
       </div>
