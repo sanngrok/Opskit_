@@ -4,11 +4,6 @@ import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import allLocales from '@fullcalendar/core/locales-all';
-
-// FullCalendar CSS
-import '@fullcalendar/daygrid/index.css';
-import '@fullcalendar/timegrid/index.css';
-
 // --- 2. 컴포넌트 스타일 정의 ---
 const styles = {
   container: {
