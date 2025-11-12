@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from typing import List, Optional, Union
 from datetime import datetime
@@ -39,8 +39,9 @@ class NoticeRequest(BaseModel):
     category: Optional[str] = None
 
 @router.post("/generate")
-def generate_notice(
+async def generate_notice(
     request: NoticeRequest,
+    req: Request,
     llm: bool = Query(False, description="LLM 사용 여부"),
     provider: str = Query("gemini", description="LLM 제공자 (gemini 등)"),
     fallback_on_error: bool = Query(True, description="LLM 실패 시 템플릿으로 폴백")
@@ -122,3 +123,7 @@ def generate_notice(
         "status": "success",
         "data": {"notices": notices, "total": len(notices), "source": "template"},
     }
+
+@router.get("/health")
+def notice_health():
+    return {"ok": True, "router": "notice", "generate_path_example": "/api/notice/generate"}
