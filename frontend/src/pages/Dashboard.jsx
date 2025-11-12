@@ -276,3 +276,5 @@ function Dashboard() {
 }
 
 export default Dashboard;
+
+// NOTE: Prisma 적용은 캘린더/백엔드 이벤트 CRUD에만 영향. 이 파일은 변경 없음.
