@@ -60,3 +60,5 @@ def generate_notice(request: NoticeRequest, llm: bool = Query(False, description
         n = generate_notice_text(payload)
         notices.append({**n, "created_at": datetime.now().isoformat()})
     return {"status": "success", "data": {"notices": notices, "total": len(notices), "source": "template"}}
+
+         
