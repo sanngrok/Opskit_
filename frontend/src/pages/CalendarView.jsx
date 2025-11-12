@@ -96,7 +96,7 @@ function CalendarWeb() {
 
   return (
     <div style={styles.container}>
-      <div style={styles.header}>🗓️ 캘린더 </div>
+      <div style={styles.header}></div>
       <div style={styles.calendarBox}>
         <FullCalendar ref={calendarRef} {...calendarOptions} />
       </div>
