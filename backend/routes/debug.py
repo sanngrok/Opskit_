@@ -1,56 +1,93 @@
 # backend/routes/debug.py
 from fastapi import APIRouter, Query, UploadFile, File, HTTPException
-from pydantic import BaseModel
-from prisma import Prisma
-import os, requests, datetime, csv, io
+import os, requests, csv, io, datetime
 
-router = APIRouter()  # prefix는 main.py에서 "/api/debug"로 붙임
+router = APIRouter()  # main.py 에서 prefix="/api/debug" 로 include 가정
 
-# Prisma 클라이언트 (요청 시 지연 연결)
-prisma = Prisma()
+# 인메모리 저장소 (서버 재시작 시 초기화)
+EVENTS: list[dict] = []
+STATS_CACHE: dict = {}
 
-async def ensure_prisma():
-    if not prisma.is_connected():
-        await prisma.connect()
-
-# 캘린더 이벤트 스키마
-class EventIn(BaseModel):
-    title: str
-    start: datetime.datetime
-    end: datetime.datetime | None = None
-    allDay: bool = False
-
-# --- Calendar CRUD ---
+# -------- Events (Optional: 프론트에서 아직 사용 중이면 유지) --------
 @router.get("/events")
-async def list_events():
-    await ensure_prisma()
-    rows = await prisma.event.find_many(order={"start": "asc"})
-    return {"events": rows}
+def list_events():
+    return {"events": EVENTS}
 
 @router.post("/events")
-async def create_event(ev: EventIn):
-    await ensure_prisma()
-    created = await prisma.event.create(data=ev.model_dump())
-    return {"event": created}
+def create_event(payload: dict):
+    # 기대 필드: title, start, end(optional), allDay(optional)
+    new = {
+        "id": int(datetime.datetime.utcnow().timestamp() * 1000),
+        "title": payload.get("title", "Untitled"),
+        "start": payload.get("start"),
+        "end": payload.get("end"),
+        "allDay": bool(payload.get("allDay", False)),
+        "created_at": datetime.datetime.utcnow().isoformat()
+    }
+    if not new["start"]:
+        raise HTTPException(400, "start 필드가 없습니다.")
+    EVENTS.append(new)
+    return {"event": new}
 
 @router.put("/events/{event_id}")
-async def update_event(event_id: int, ev: EventIn):
-    await ensure_prisma()
-    updated = await prisma.event.update(
-        where={"id": event_id},
-        data=ev.model_dump(),
-    )
-    if not updated:
-        raise HTTPException(404, "event not found")
-    return {"event": updated}
+def update_event(event_id: int, payload: dict):
+    for i, e in enumerate(EVENTS):
+        if e["id"] == event_id:
+            EVENTS[i] = {
+                **e,
+                "title": payload.get("title", e["title"]),
+                "start": payload.get("start", e["start"]),
+                "end": payload.get("end", e.get("end")),
+                "allDay": bool(payload.get("allDay", e.get("allDay", False))),
+                "updated_at": datetime.datetime.utcnow().isoformat()
+            }
+            return {"event": EVENTS[i]}
+    raise HTTPException(404, "event not found")
 
 @router.delete("/events/{event_id}")
-async def delete_event(event_id: int):
-    await ensure_prisma()
-    deleted = await prisma.event.delete(where={"id": event_id})
-    return {"removed": 1 if deleted else 0}
+def delete_event(event_id: int):
+    before = len(EVENTS)
+    EVENTS[:] = [e for e in EVENTS if e["id"] != event_id]
+    return {"removed": before - len(EVENTS)}
 
-# --- (통계 업로드/조회가 이미 있다면 유지) ---
+# -------- Stats (CSV 업로드 간단 버전) --------
+@router.post("/stats/upload")
+async def upload_stats(file: UploadFile = File(...)):
+    content = await file.read()
+    text = content.decode("utf-8", errors="ignore")
+    reader = csv.DictReader(io.StringIO(text))
+    rows = [r for r in reader]
+    if not rows:
+        raise HTTPException(400, "빈 CSV")
+    headers = list(rows[0].keys())
+    numeric = {}
+    for h in headers:
+        nums = []
+        for r in rows:
+            v = r.get(h)
+            if v is None: 
+                continue
+            try:
+                nums.append(float(v))
+            except:
+                pass
+        if nums:
+            numeric[h] = {
+                "count": len(nums),
+                "min": min(nums),
+                "max": max(nums),
+                "avg": sum(nums)/len(nums)
+            }
+    STATS_CACHE.update({"headers": headers, "rows": rows[:500], "numeric": numeric})
+    return {"headers": headers, "rows": rows[:100], "numeric": numeric}
+
+@router.get("/stats")
+def get_stats():
+    if not STATS_CACHE:
+        return {"headers": [], "rows": [], "numeric": {}}
+    return STATS_CACHE
+
+# -------- Env / Gemini Debug --------
 @router.get("/env")
 def debug_env():
     v = os.getenv("GEMINI_API_KEY") or ""
@@ -65,12 +102,10 @@ def gemini_models():
         data = r.json()
     except Exception:
         data = {"raw": r.text}
-    models = []
-    for m in data.get("models", []):
-        models.append({
-            "name": m.get("name"),
-            "methods": m.get("supportedGenerationMethods", [])
-        })
+    models = [
+        {"name": m.get("name"), "methods": m.get("supportedGenerationMethods", [])}
+        for m in data.get("models", [])
+    ]
     gen = [m for m in models if "generateContent" in (m.get("methods") or [])]
     return {"status": r.status_code, "generateContent": gen, "all_sample": models[:20]}
 
@@ -80,8 +115,12 @@ def gemini_ping(model: str = Query(None, description="테스트할 모델명(미
     m = model or os.getenv("GEMINI_MODEL", "gemini-1.5-flash")
     url = f"https://generativelanguage.googleapis.com/v1/models/{m}:generateContent"
     body = {"contents":[{"role":"user","parts":[{"text":"ping"}]}]}
-    r = requests.post(url, headers={"x-goog-api-key": key, "Content-Type":"application/json"},
-                      json=body, timeout=30)
+    r = requests.post(
+        url,
+        headers={"x-goog-api-key": key, "Content-Type": "application/json"},
+        json=body,
+        timeout=30
+    )
     try:
         data = r.json()
     except Exception:

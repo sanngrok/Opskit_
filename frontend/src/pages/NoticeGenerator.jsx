@@ -1,11 +1,11 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 
 // --- 🎨 스타일 정의 ---
 const COMPLETION_PANEL_WIDTH = '320px';
 const styles = {
   container: {
     display: 'flex',
-    backgroundColor: '#FFFAFA;', // 전체 배경색
+    backgroundColor: '#FFFAFA', // 세미콜론 제거
     minHeight: '100vh',
     fontFamily: 'Arial, sans-serif',
   },
@@ -117,7 +117,6 @@ const styles = {
     overflowY: 'auto',
     zIndex: 100,
   },
-  // 입력 필드 공통 스타일
   inputField: {
     width: 'calc(100% - 20px)',
     padding: '10px 14px',
@@ -128,13 +127,41 @@ const styles = {
   },
 };
 
+// 기존 API_BASE 사용 대신 절대 ORIGIN 활용
+const BACKEND_ORIGIN =
+  window.__BACKEND_ORIGIN__ ||
+  process.env.REACT_APP_BACKEND_ORIGIN ||
+  'http://localhost:8000';
+const HEALTH_URL = `${BACKEND_ORIGIN}/api/notice/health`;
+const GENERATE_URL = `${BACKEND_ORIGIN}/api/notice/generate?llm=false`;
+
 // --- 🛠️ 컴포넌트 구현 ---
-function CalendarView() {
-  // 디자인 이미지와 동일한 탭 상태
-  const topTabs = [];
-  const activeTopTab = '공지 작성';
+function NoticeGenerator() {
+  // 탭/카테고리
   const subTabs = ['회의', '모집', '행사', '공지', '변경', '사재문'];
-  const activeSubTab = '공지'; // 디자인 이미지에서는 '공지'가 선택되어 있지 않지만, 편의상 '공지'로 설정
+  const [activeSubTab, setActiveSubTab] = useState('공지');
+
+  // 폼 상태
+  const [title, setTitle] = useState('s');
+  const [location, setLocation] = useState('d');
+  const [summary, setSummary] = useState('d');
+  const [deadline, setDeadline] = useState('04/09/2024');
+
+  // 요청 상태
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [generated, setGenerated] = useState([]);
+  const [health, setHealth] = useState('연결 확인 중...');
+
+  // 헬스 체크
+  useEffect(() => {
+    fetch(HEALTH_URL)
+      .then(r => {
+        if (r.ok) setHealth('백엔드 연결됨 ✅');
+        else setHealth('헬스 실패 ❌');
+      })
+      .catch(() => setHealth('연결 실패 ❌'));
+  }, []);
 
   const renderHeader = () => (
     <div style={styles.header}>
@@ -227,31 +254,7 @@ function CalendarView() {
 
   const renderTaskPanel = () => (
     <div style={styles.taskPanel}>
-      {/* 상단 탭 네비게이션 */}
-      <div
-        style={{
-          display: 'flex',
-          gap: '15px',
-          marginBottom: '20px',
-          borderBottom: '2px solid #eee',
-          paddingBottom: '10px',
-        }}
-      >
-        {topTabs.map((item) => (
-          <span
-            key={item}
-            style={{
-              fontWeight: item === activeTopTab ? 'bold' : 'normal',
-              color: item === activeTopTab ? '#333' : '#999',
-              paddingBottom: '5px',
-              borderBottom: item === activeTopTab ? '2px solid #333' : 'none',
-              cursor: 'pointer',
-            }}
-          >
-            {item}
-          </span>
-        ))}
-      </div>
+      {/* 상단 탭 네비게이션 제거됨 (topTabs / activeTopTab 미사용) */}
 
       {/* 검색 바 */}
       <div style={styles.searchBarContainer}>
@@ -267,52 +270,76 @@ function CalendarView() {
       <h2 style={{ fontSize: '18px', marginBottom: '20px', fontWeight: '600' }}>
         공지글 작성
       </h2>
+      <div style={{ fontSize: 12, color: '#666', marginBottom: 12 }}>상태: {health}</div>
 
-      {/* 서브 탭 (체크박스 스타일) */}
-      <div
-        style={{
-          display: 'flex',
-          gap: '15px',
-          marginBottom: '30px',
-          fontSize: '14px',
-        }}
-      >
+      {/* 서브 탭 (단일 선택) */}
+      <div style={{ display: 'flex', gap: '15px', marginBottom: '30px', fontSize: '14px' }}>
         {subTabs.map((item) => (
-          <label
-            key={item}
-            style={{ display: 'flex', alignItems: 'center', gap: '5px' }}
-          >
-            <input type="checkbox" checked={item === activeSubTab} readOnly />
+          <label key={item} style={{ display: 'flex', alignItems: 'center', gap: '5px', cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={item === activeSubTab}
+              onChange={() => setActiveSubTab(item)}
+            />
             {item}
           </label>
         ))}
       </div>
 
       {/* 입력 필드 그룹 */}
-      {['이름', '장소', '요약', '행사', '마감일'].map((label) => (
-        <div key={label} style={{ marginBottom: '15px' }}>
-          <div
-            style={{
-              fontSize: '14px',
-              color: '#333',
-              marginBottom: '5px',
-              fontWeight: '600',
-            }}
-          >
-            {label}
-          </div>
-          <input
-            type="text"
-            style={styles.inputField}
-            defaultValue={
-              label === '마감일' ? '04/09/2024' : label === '이름' ? 's' : 'd'
-            }
-          />
-        </div>
-      ))}
+      <div style={{ marginBottom: '15px' }}>
+        <div style={{ fontSize: '14px', color: '#333', marginBottom: '5px', fontWeight: '600' }}>이름</div>
+        <input type="text" style={styles.inputField} value={title} onChange={(e) => setTitle(e.target.value)} />
+      </div>
+      <div style={{ marginBottom: '15px' }}>
+        <div style={{ fontSize: '14px', color: '#333', marginBottom: '5px', fontWeight: '600' }}>장소</div>
+        <input type="text" style={styles.inputField} value={location} onChange={(e) => setLocation(e.target.value)} />
+      </div>
+      <div style={{ marginBottom: '15px' }}>
+        <div style={{ fontSize: '14px', color: '#333', marginBottom: '5px', fontWeight: '600' }}>요약</div>
+        <input type="text" style={styles.inputField} value={summary} onChange={(e) => setSummary(e.target.value)} />
+      </div>
+      <div style={{ marginBottom: '15px' }}>
+        <div style={{ fontSize: '14px', color: '#333', marginBottom: '5px', fontWeight: '600' }}>마감일</div>
+        <input type="text" style={styles.inputField} value={deadline} onChange={(e) => setDeadline(e.target.value)} />
+      </div>
 
       {/* 작성 버튼 */}
       <button
+        onClick={async () => {
+          setError('');
+          if (!title.trim() || !location.trim()) {
+            setError('제목/장소는 필수입니다.');
+            return;
+          }
+          setLoading(true);
+          try {
+            const res = await fetch(GENERATE_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                title: title.trim(),
+                date: deadline,
+                location: location.trim(),
+                summary: summary.trim(),
+                tags: [],
+                template_id: 1,
+                count: 4,
+                category: activeSubTab,
+              }),
+            });
+            const raw = await res.text();
+            if (raw.startsWith('<')) throw new Error('라우터 404 또는 프록시 설정 확인 필요');
+            const json = JSON.parse(raw);
+            if (!res.ok) throw new Error(json?.detail || `HTTP ${res.status}`);
+            setGenerated(json?.data?.notices || []);
+          } catch (e) {
+            setError(`생성 실패: ${e.message}`);
+            setGenerated([]);
+          } finally {
+            setLoading(false);
+          }
+        }}
         style={{
           backgroundColor: '#0066cc',
           color: 'white',
@@ -322,71 +349,102 @@ function CalendarView() {
           marginTop: '20px',
           cursor: 'pointer',
           fontWeight: 'bold',
-          alignSelf: 'flex-start', // 왼쪽 정렬
+          alignSelf: 'flex-start',
         }}
       >
-        공지글 작성하기
+        {loading ? '생성 중...' : '공지글 작성하기'}
       </button>
+      {error && <div style={{ color: '#d00', marginTop: 10, fontSize: 13 }}>{error}</div>}
     </div>
   );
+
+  // 결과 정규화 유틸
+  const normalizeNotice = (item, idx) => {
+    if (!item) return { id: idx, title: '제목 없음', date: '', place: '', body: [] };
+    // 템플릿/LLM 문자열
+    const raw = item.text || (typeof item === 'string' ? item : '');
+    if (raw) {
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      let title = lines[0] || '공지';
+      let date = ''; let place = ''; const body = [];
+      lines.slice(1).forEach(l => {
+        if (!date && /^일시\s*[:：]/.test(l)) date = l.replace(/^일시\s*[:：]\s*/, '');
+        else if (!place && /^장소\s*[:：]/.test(l)) place = l.replace(/^장소\s*[:：]\s*/, '');
+        else body.push(l);
+      });
+      return { id: item.id || `n-${idx}`, title, date, place, body };
+    }
+    // 객체 형태(키 존재 가정)
+    return {
+      id: item.id || `n-${idx}`,
+      title: item.title || '공지',
+      date: item.date || '',
+      place: item.location || item.place || '',
+      body: [item.summary || item.content || '']
+    };
+  };
 
   const renderCompletionPanel = () => (
     <div style={styles.completionPanel}>
       <h2 style={{ fontSize: '18px', marginBottom: '15px', fontWeight: '600' }}>
-        공지글 작성 완료!
+        공지글 작성 결과
       </h2>
       <div
         style={{
           border: '1px solid #ddd',
           padding: '15px',
           borderRadius: '5px',
-          backgroundColor: '#fff', // 배경색 흰색으로 변경
-          flexGrow: 1, // 남은 공간 모두 차지
+          backgroundColor: '#fff',
           display: 'flex',
           flexDirection: 'column',
-          justifyContent: 'space-between',
+          gap: '12px',
         }}
       >
-        <div>
-          <div style={{ fontWeight: 'bold', marginBottom: '10px' }}>
-            [Semicolon; 2025-1 Feedback 설문]
-          </div>
-          <p style={{ fontSize: '14px', lineHeight: '1.6' }}>안녕하세요.</p>
-          <p
-            style={{
-              fontSize: '14px',
-              lineHeight: '1.6',
-              marginTop: '15px',
-              paddingLeft: '8px',
-            }}
-          >
-            📌 **설문 기간: 0000.00.00~0000.00.00**
-          </p>
-        </div>
+        {!loading && generated.length === 0 && (
+          <div style={{ color: '#666', fontSize: 14 }}>결과가 여기에 표시됩니다.</div>
+        )}
+        {loading && <div style={{ color: '#666', fontSize: 14 }}>생성 중...</div>}
 
-        {/* 버튼 영역 */}
-        <div style={{ textAlign: 'right', marginTop: '20px' }}>
-          <button
-            style={{
-              backgroundColor: '#1b5e20', // 이미지에 맞춰 짙은 녹색으로 변경
-              color: 'white',
-              padding: '10px 20px',
-              border: 'none',
-              borderRadius: '5px',
-              cursor: 'pointer',
-              fontWeight: 'bold',
-            }}
-          >
-            다시 출력
-          </button>
-        </div>
+        {generated.map((item, idx) => {
+          const n = normalizeNotice(item, idx);
+          return (
+            <div
+              key={n.id}
+              style={{
+                border: '1px solid #e6e6e6',
+                padding: '12px 14px',
+                borderRadius: 8,
+                background: '#fafafa',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 6
+              }}
+            >
+              <div style={{ fontWeight: 600, fontSize: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span style={{ color: '#d13d8e' }}>📢</span>
+                {n.title}
+              </div>
+              {(n.date || n.place) && (
+                <div style={{ fontSize: 12, lineHeight: '1.5', color: '#444', display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  {n.date && <span>일시: {n.date}</span>}
+                  {n.place && <span>장소: {n.place}</span>}
+                </div>
+              )}
+              {n.body.length > 0 && (
+                <div style={{ fontSize: 12, lineHeight: '1.6', color: '#333' }}>
+                  {n.body.map((l, i) => <div key={i} style={{ whiteSpace: 'pre-wrap' }}>{l}</div>)}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
 
   return (
     <div style={styles.container}>
-      {/* 1. 사이드바 (Sidebar) */}
+      {/* 1. 사이드바 */}
       <div style={styles.sidebar}>
         <div style={styles.logo}>OP</div>
         <div style={{ ...styles.navItem }}>
@@ -401,15 +459,13 @@ function CalendarView() {
       {/* 2. 메인 콘텐츠 영역 */}
       <div style={styles.mainContent}>
         {renderHeader()}
-
         {/* 3. 주요 패널 영역 (좌측: 공지 작성) */}
         <div style={styles.mainPanel}>{renderTaskPanel()}</div>
-
-        {/* 4. 공지글 작성 완료 (우측 고정 패널) */}
+        {/* 4. 공지글 결과 (우측 패널) */}
         {renderCompletionPanel()}
       </div>
     </div>
   );
 }
 
-export default CalendarView;
+export default NoticeGenerator;
