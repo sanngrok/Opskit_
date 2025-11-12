@@ -109,11 +109,21 @@ function Dashboard() {
         </div>
 
         <nav className="nav">
-          <Link to="/" className="nav-item active">Overview</Link>
-          <Link to="/task" className="nav-item">Task</Link>
-          <Link to="/notice" className="nav-item">Notice</Link>
-          <Link to="/calendar" className="nav-item">Calendar</Link>
-          <Link to="/stats" className="nav-item">Stats</Link>
+          <Link to="/" className="nav-item active">
+            Overview
+          </Link>
+          <Link to="/task" className="nav-item">
+            Task
+          </Link>
+          <Link to="/notice" className="nav-item">
+            Notice
+          </Link>
+          <Link to="/calendar" className="nav-item">
+            Calendar
+          </Link>
+          <Link to="/stats" className="nav-item">
+            Stats
+          </Link>
         </nav>
       </aside>
 
@@ -235,12 +245,15 @@ function Dashboard() {
             <div className="card calendar-card">
               <div className="calendar-header">
                 <strong>
-                  {today.toLocaleString('default', { month: 'long' })} {today.getFullYear()}
+                  {today.toLocaleString('default', { month: 'long' })}{' '}
+                  {today.getFullYear()}
                 </strong>
               </div>
               <div className="calendar-week">
                 {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((h) => (
-                  <div key={h} className="day-header">{h}</div>
+                  <div key={h} className="day-header">
+                    {h}
+                  </div>
                 ))}
                 {weekDays.map((d) => (
                   <button
@@ -259,8 +272,13 @@ function Dashboard() {
             <div className="card upload-card">
               <div className="upload-illustration">☁️</div>
               <p className="upload-title">CSV 파일을 업로드 해주세요</p>
-              <p className="upload-sub">CSV 파일을 업로드 하면, 자동으로 통계가 진행됩니다!</p>
-              <button className="btn upload-btn" onClick={() => alert('파일 업로드 기능 준비 중입니다!')}>
+              <p className="upload-sub">
+                CSV 파일을 업로드 하면, 자동으로 통계가 진행됩니다!
+              </p>
+              <button
+                className="btn upload-btn"
+                onClick={() => alert('파일 업로드 기능 준비 중입니다!')}
+              >
                 Drag&drop or Upload
               </button>
             </div>

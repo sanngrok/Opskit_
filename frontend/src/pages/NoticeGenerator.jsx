@@ -1,73 +1,112 @@
 import React, { useState, useEffect } from 'react';
 
-// --- 🎨 스타일 정의 ---
 const COMPLETION_PANEL_WIDTH = '320px';
+const BORDER_COLOR = '#eee6e6';
+const MUTED_COLOR = '#8b8b8b';
+const TEXT_COLOR = '#212121';
+
+// 이미지 사이드바의 색상 및 스타일 변수
+const PRIMARY_COLOR = '#6d5ef8';
+const LIGHT_ACTIVE_BG = 'rgba(109, 94, 248, 0.15)';
+const LIGHT_HOVER_BG = 'rgba(109, 94, 248, 0.08)';
+
 const styles = {
   container: {
     display: 'flex',
-    backgroundColor: '#FFFAFA', // 세미콜론 제거
+    backgroundColor: '#fbf8f7',
     minHeight: '100vh',
-    fontFamily: 'Arial, sans-serif',
-  },
-  sidebar: {
-    width: '252px',
-    backgroundColor: 'white',
-    padding: '32px 32px',
-    display: 'flex',
-    flexDirection: 'column',
-    position: 'sticky',
-    top: 0,
-    height: '100vh',
-    alignItems: 'center',
-  },
-  logo: {
-    color: '#57F',
-    fontFamily: 'Plus Jakarta Sans',
-    fontSize: '32px',
-    fontStyle: 'normal',
-    fontWeight: 600,
-    lineHeight: '150%' /* 48px */,
-    letterSpacing: '0.64px',
-    alignSelf: 'flex-start',
-  },
-  navItem: {
-    width: '100%',
-    padding: '10px 20px',
-    cursor: 'pointer',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '12px',
-    color: '#8E92BC',
-    fontWeight: '600',
-    transition: 'all 0.2s ease',
+    fontFamily: 'Inter, Arial, sans-serif',
+    color: TEXT_COLOR,
   },
 
+  // 1. 사이드바 스타일
+  sidebar: {
+    width: '180px',
+    background:
+      'linear-gradient(160deg, #f5f3ff 0%, #ffffff 30%, #e8e6ff 100%)',
+    borderRight: `1px solid ${BORDER_COLOR}`,
+    padding: '40px 16px',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: '24px',
+    boxShadow: 'inset -2px 0 6px rgba(109, 94, 248, 0.06)',
+    transition: 'all 0.3s ease',
+    minHeight: '100vh',
+  },
+  // 1.1. 로고 스타일
+  logo: {
+    width: '72px',
+    height: '72px',
+    background: 'linear-gradient(135deg, #6d5ef8, #857aff)',
+    borderRadius: '16px',
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    fontSize: '20px',
+    fontWeight: '700',
+    color: '#fff',
+    boxShadow: '0 4px 10px rgba(109, 94, 248, 0.25)',
+    marginBottom: '24px',
+  },
+  // 1.2. 일반 메뉴 항목 스타일
+  navItem: {
+    width: '100%',
+    textAlign: 'left',
+    padding: '10px 12px',
+    borderRadius: '12px',
+    color: MUTED_COLOR,
+    textDecoration: 'none',
+    fontSize: '14px',
+    fontWeight: '500',
+    transition: 'all 0.2s ease',
+    cursor: 'pointer',
+  },
+  // 1.3. 활성 메뉴 항목 스타일
   activeNavItem: {
-    backgroundColor: '#F5F5F7', // 이미지에 맞춰 배경색 조정
-    color: '#000', // 이미지에 맞춰 텍스트 색상 조정
+    background:
+      'linear-gradient(90deg, rgba(109,94,248,0.15), rgba(109,94,248,0.05))',
+    color: PRIMARY_COLOR,
+    fontWeight: '600',
+    borderLeft: `4px solid ${PRIMARY_COLOR}`,
+    paddingLeft: '16px',
+    borderRadius: '12px',
+  },
+  // 1.4. 호버 효과를 위한 인라인 스타일
+  navItemHover: {
+    backgroundColor: LIGHT_HOVER_BG,
+    color: PRIMARY_COLOR,
+    transform: 'translateX(4px)',
+    borderRadius: '12px',
+  },
+  // 📢 메뉴 항목 리스트를 위한 스타일
+  nav: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '12px',
+    width: '100%',
   },
 
   mainContent: {
     flexGrow: 1,
-    display: 'flex', // 내부 요소들을 세로로 배열하기 위해 Flex 설정
+    display: 'flex',
     flexDirection: 'column',
-    padding: '35px 35px 35px 35px', // 상하좌우 기본 패딩
-    // 우측 패널과의 충돌 방지를 위한 오른쪽 패딩 조정 (이미지 간격에 맞춤)
-    paddingRight: `calc(${COMPLETION_PANEL_WIDTH} + 35px)`,
+    padding: '28px',
+    paddingRight: `calc(${COMPLETION_PANEL_WIDTH} + 50px)`,
     position: 'relative',
-    gap: '30px', // 헤더, 탭, 카드 영역 사이의 간격
+    gap: '18px',
   },
   header: {
     display: 'flex',
-    justifyContent: 'space-between', // 양 끝 정렬 (제목/우측 아이콘)
+    justifyContent: 'space-between',
     alignItems: 'center',
   },
   titleContainer: {
     alignSelf: 'flex-start',
   },
   title: {
-    color: '#141522',
-    fontFamily: 'Poppins',
+    color: TEXT_COLOR,
+    fontFamily: 'Inter',
     fontSize: '24px',
     fontStyle: 'normal',
     fontWeight: 600,
@@ -76,54 +115,86 @@ const styles = {
   },
   mainPanel: {
     display: 'flex',
-    gap: '30px',
+    gap: '18px',
     alignItems: 'stretch',
   },
   taskPanel: {
     flex: 1,
-    backgroundColor: 'white',
-    padding: '20x',
-    borderRadius: '8px',
-    boxShadow: '0 2px 10px rgba(0, 0, 0, 0.05)',
-    minHeight: '650px', // 최소 높이 지정하여 우측 패널과 대략적인 비율 맞추기
+    backgroundColor: '#ffffff',
+    padding: '20px',
+    borderRadius: '12px',
+    boxShadow: '0 6px 18px rgba(30,30,30,0.06)',
+    border: `1px solid ${BORDER_COLOR}`,
+    minHeight: '650px',
   },
   searchBarContainer: {
     position: 'relative',
     marginBottom: '30px',
-    backgroundColor: '#fff',
-    border: '1px solid #ddd',
-    borderRadius: '5px',
-    padding: '0 15px',
+    backgroundColor: 'white',
+    border: `1px solid ${BORDER_COLOR}`,
+    borderRadius: '10px',
+    padding: '0 12px',
     height: '40px',
     display: 'flex',
     alignItems: 'center',
+    minWidth: '240px',
   },
   searchBarInput: {
     border: 'none',
     outline: 'none',
     flexGrow: 1,
     fontSize: '15px',
+    color: TEXT_COLOR,
+    backgroundColor: 'transparent',
   },
   completionPanel: {
     width: COMPLETION_PANEL_WIDTH,
-    backgroundColor: 'white',
+    backgroundColor: '#ffffff',
     padding: '20px',
-    borderRadius: '8px',
-    boxShadow: '0 2px 10px rgba(0, 0, 0, 0.05)',
+    borderRadius: '12px',
+    boxShadow: '0 6px 18px rgba(30,30,30,0.06)',
+    border: `1px solid ${BORDER_COLOR}`,
     position: 'fixed',
-    right: '20px',
-    top: '30px',
-    height: 'calc(100vh - 60px)',
+    right: '28px',
+    top: '28px',
+    height: 'calc(100vh - 56px)',
     overflowY: 'auto',
     zIndex: 100,
   },
   inputField: {
-    width: 'calc(100% - 20px)',
-    padding: '10px 14px',
-    border: '1px solid #ddd',
-    borderRadius: '5px',
-    alignItems: 'center',
+    width: '100%',
+    padding: '14px 16px',
+    border: `1px solid ${BORDER_COLOR}`,
+    borderRadius: '12px',
     fontSize: '15px',
+    boxSizing: 'border-box',
+    transition: 'border-color 0.2s',
+  },
+  dateButton: {
+    width: '40px',
+    height: '40px',
+    minWidth: '40px',
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    fontSize: '14px',
+    cursor: 'pointer',
+    borderRadius: '10px',
+    border: `1px solid ${BORDER_COLOR}`,
+    fontWeight: '600',
+    transition: 'all 0.1s ease',
+    userSelect: 'none',
+  },
+  primaryButton: {
+    background: PRIMARY_COLOR,
+    color: '#fff',
+    border: 'none',
+    padding: '10px 16px',
+    borderRadius: '8px',
+    cursor: 'pointer',
+    fontWeight: '600',
+    boxShadow: '0 4px 12px rgba(109,94,248,0.3)',
+    transition: 'background-color 0.2s',
   },
 };
 
@@ -171,86 +242,121 @@ function NoticeGenerator() {
           작성자
           <br />
           <span
-            style={{ fontSize: '14px', fontWeight: 'normal', color: '#666' }}
+            style={{ color: MUTED_COLOR, cursor: 'pointer', fontSize: '20px' }}
           >
-            공지글을 만들어보세요!
+            🔔
           </span>
-        </div>
-      </div>
+          <div
+            style={{
+              ...styles.dateButton,
+              width: '40px',
+              height: '40px',
+              minWidth: '40px',
+              borderRadius: '50%',
+              backgroundColor: 'linear-gradient(135deg,#fff,#f6f3ff)',
+              boxShadow: '0 6px 18px rgba(30,30,30,0.06)',
+              border: 'none',
+              fontSize: '16px',
+            }}
+          >
+            U
+          </div>
 
-      {/* 우측 상단 유저 아이콘 및 달력 UI */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-        <span style={{ color: '#999', cursor: 'pointer' }}>🔔</span>
-        <img
-          src="https://via.placeholder.com/40"
-          alt="프로필 이미지"
-          style={{
-            width: '40px',
-            height: '40px',
-            borderRadius: '50%',
-            objectFit: 'cover',
-          }}
-        />
+          {/* 달력 UI - 미니 캘린더 디자인 반영 */}
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '10px',
+            }}
+          >
+            {/* 월/년도 헤더 */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '15px',
+                color: PRIMARY_COLOR, // CSS .calendar-header color: var(--accent)
+                fontSize: '15px',
+                fontWeight: '700',
+              }}
+            >
+              <span style={{ cursor: 'pointer', padding: '5px' }}>{'<'}</span>
+              <span>
+                {monthName}월 {currentYear}
+              </span>{' '}
+              {/* 📢 동적 월/년도 */}
+              <span style={{ cursor: 'pointer', padding: '5px' }}>{'>'}</span>
+            </div>
 
-        {/* 달력 UI */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '5px',
-            color: '#666',
-            fontSize: '14px',
-          }}
-        >
-          <span style={{ cursor: 'pointer', padding: '5px' }}>&lt;</span>
-          <span style={{ fontWeight: 'bold' }}>July 2024</span>
-          <span style={{ cursor: 'pointer', padding: '5px' }}>&gt;</span>
-
-          {/* 날짜 그리드 */}
-          <div style={{ display: 'flex', gap: '5px', marginLeft: '10px' }}>
-            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, index) => (
+            {/* 날짜 그리드 (요일 및 날짜) */}
+            <div
+              style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}
+            >
+              {/* 요일 (일, 월, 화...) */}
               <div
-                key={day + index}
                 style={{
-                  width: '25px',
-                  height: '25px',
                   display: 'flex',
+                  gap: '10px',
                   justifyContent: 'center',
-                  alignItems: 'center',
-                  color: index === 0 || index === 6 ? '#ff6666' : '#666',
+                  color: MUTED_COLOR,
                   fontSize: '12px',
+                  fontWeight: '600',
                 }}
               >
-                {day}
+                {weekDays.map((item, index) => (
+                  <div
+                    key={'day' + index}
+                    style={{ width: '40px', textAlign: 'center' }}
+                  >
+                    {item.label} {/* 📢 동적 요일 */}
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-          <div style={{ display: 'flex', gap: '5px' }}>
-            {['10', '11', '12', '13', '14', '15', '16'].map((date) => (
+
+              {/* 날짜 버튼 */}
               <div
-                key={date}
                 style={{
-                  width: '25px',
-                  height: '25px',
-                  backgroundColor: date === '14' ? '#0056b3' : 'white',
-                  color: date === '14' ? 'white' : '#666',
-                  borderRadius: '4px',
                   display: 'flex',
+                  gap: '10px',
                   justifyContent: 'center',
-                  alignItems: 'center',
-                  fontSize: '12px',
-                  cursor: 'pointer',
-                  border: date !== '14' ? '1px solid #eee' : 'none',
                 }}
               >
-                {date}
+                {weekDays.map((item) => {
+                  return (
+                    <div
+                      key={item.date}
+                      style={getDateStyle(item)} // 📢 동적 스타일 적용
+                      onClick={() => {
+                        setSelectedDayDate(item.fullDate); // 📢 Date 객체로 업데이트
+                        const y = item.fullDate.getFullYear();
+                        const m = (item.fullDate.getMonth() + 1)
+                          .toString()
+                          .padStart(2, '0');
+                        const day = item.fullDate
+                          .getDate()
+                          .toString()
+                          .padStart(2, '0');
+                        // 📢 alert() 대신 콘솔에 출력합니다.
+                        console.log(
+                          `${y}/${m}/${day} 일정 페이지로 이동합니다.`
+                        );
+                      }}
+                      onMouseEnter={() => setHoveredDate(item.date)}
+                      onMouseLeave={() => setHoveredDate(null)}
+                    >
+                      {item.date} {/* 📢 동적 날짜 */}
+                    </div>
+                  );
+                })}
               </div>
-            ))}
+            </div>
           </div>
         </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   const renderTaskPanel = () => (
     <div style={styles.taskPanel}>
@@ -263,11 +369,11 @@ function NoticeGenerator() {
           placeholder="Search Task"
           style={styles.searchBarInput}
         />
-        <span style={{ color: '#999', fontSize: '18px' }}>🔍</span>
+        <span style={{ color: MUTED_COLOR, fontSize: '18px' }}>🔍</span>
       </div>
 
       {/* 공지글 작성 섹션 */}
-      <h2 style={{ fontSize: '18px', marginBottom: '20px', fontWeight: '600' }}>
+      <h2 style={{ fontSize: '20px', marginBottom: '25px', fontWeight: '700' }}>
         공지글 작성
       </h2>
       <div style={{ fontSize: 12, color: '#666', marginBottom: 12 }}>상태: {health}</div>
@@ -351,6 +457,10 @@ function NoticeGenerator() {
           fontWeight: 'bold',
           alignSelf: 'flex-start',
         }}
+        onMouseOver={(e) => (e.currentTarget.style.backgroundColor = '#857aff')}
+        onMouseOut={(e) =>
+          (e.currentTarget.style.backgroundColor = PRIMARY_COLOR)
+        }
       >
         {loading ? '생성 중...' : '공지글 작성하기'}
       </button>
@@ -446,13 +556,36 @@ function NoticeGenerator() {
     <div style={styles.container}>
       {/* 1. 사이드바 */}
       <div style={styles.sidebar}>
-        <div style={styles.logo}>OP</div>
-        <div style={{ ...styles.navItem }}>
-          <span style={{ fontSize: '18px' }}>💬</span> Overview
-        </div>
-        {/* 활성화된 Task 메뉴 */}
-        <div style={{ ...styles.navItem, ...styles.activeNavItem }}>
-          <span style={{ fontSize: '18px' }}>📝</span> Task
+        {/* Ops 로고 버튼 */}
+        <div style={styles.logo}>Ops</div>
+
+        <div style={styles.nav}>
+          {navItems.map((item) => (
+            <div
+              key={item}
+              style={{
+                ...styles.navItem,
+                ...(item === activeNav && styles.activeNavItem),
+              }}
+              onClick={() => setActiveNav(item)}
+              onMouseEnter={(e) => {
+                if (item !== activeNav) {
+                  e.currentTarget.style.backgroundColor = LIGHT_HOVER_BG;
+                  e.currentTarget.style.color = PRIMARY_COLOR;
+                  e.currentTarget.style.transform = 'translateX(4px)';
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (item !== activeNav) {
+                  e.currentTarget.style.backgroundColor = 'transparent';
+                  e.currentTarget.style.color = MUTED_COLOR;
+                  e.currentTarget.style.transform = 'translateX(0)';
+                }
+              }}
+            >
+              {item}
+            </div>
+          ))}
         </div>
       </div>
 
