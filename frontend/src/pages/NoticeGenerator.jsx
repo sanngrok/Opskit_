@@ -116,7 +116,8 @@ const styles = {
     display: 'flex',
     backgroundColor: '#fbf8f7',
     minHeight: '100vh',
-    fontFamily: 'Inter, Arial, sans-serif',
+    fontFamily:
+      'Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial',
     color: TEXT_COLOR,
   },
   sidebar: {
@@ -139,13 +140,13 @@ const styles = {
     background: 'linear-gradient(135deg, #6d5ef8, #857aff)',
     borderRadius: '16px',
     display: 'flex',
-    justifyContent: 'center',
     alignItems: 'center',
-    fontSize: '20px',
+    justifyContent: 'center',
     fontWeight: '700',
     color: '#fff',
     boxShadow: '0 4px 10px rgba(109, 94, 248, 0.25)',
-    marginBottom: '24px',
+    fontSize: '20px',
+    marginBottom: '10px',
   },
   navItem: {
     width: '100%',
