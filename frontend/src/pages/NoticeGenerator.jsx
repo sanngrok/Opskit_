@@ -515,11 +515,10 @@ function NoticeGenerator() {
     const currentYear = weekDays[0].fullDate.getFullYear();
     const monthName = currentMonth + 1;
 
-    const mainTitle =
-      currentNavLabel === 'Notice' ? '공지글 작성' : currentNavLabel;
+    const mainTitle = currentNavLabel === 'Notice' ? '' : currentNavLabel;
     const subTitle =
       currentNavLabel === 'Notice'
-        ? '공지글을 만들어보세요!'
+        ? ''
         : `환영합니다, ${currentNavLabel} 페이지입니다.`;
 
     return (
@@ -543,24 +542,7 @@ function NoticeGenerator() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '30px' }}>
           <span
             style={{ color: MUTED_COLOR, cursor: 'pointer', fontSize: '20px' }}
-          >
-            🔔
-          </span>
-          <div
-            style={{
-              ...styles.dateButton,
-              width: '40px',
-              height: '40px',
-              minWidth: '40px',
-              borderRadius: '50%',
-              backgroundColor: 'linear-gradient(135deg,#fff,#f6f3ff)',
-              boxShadow: '0 6px 18px rgba(30,30,30,0.06)',
-              border: 'none',
-              fontSize: '16px',
-            }}
-          >
-            U
-          </div>
+          ></span>
 
           {/* 달력 UI - 미니 캘린더 디자인 반영 */}
           <div
