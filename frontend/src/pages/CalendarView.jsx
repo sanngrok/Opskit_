@@ -7,9 +7,19 @@ import allLocales from '@fullcalendar/core/locales-all';
 
 // --- 2. 컴포넌트 스타일 정의 ---
 const styles = {
-  container: { padding: '30px', background: '#f5f5f5', minHeight: '100vh', fontFamily: 'Arial, sans-serif' },
+  container: {
+    padding: '30px',
+    background: '#f5f5f5',
+    minHeight: '100vh',
+    fontFamily: 'Arial, sans-serif',
+  },
   header: { marginBottom: 16, fontSize: 24, fontWeight: 'bold' },
-  calendarBox: { background: '#fff', borderRadius: 12, padding: 16, boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }
+  calendarBox: {
+    background: '#fff',
+    borderRadius: 12,
+    padding: 16,
+    boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+  },
 };
 
 const LS_KEY = 'ops_calendar_events_v1';
@@ -18,7 +28,7 @@ const LS_KEY = 'ops_calendar_events_v1';
  * 기능정의서와 데이터 정의를 기반으로 구현된 단일 캘린더 웹 컴포넌트
  * @returns {JSX.Element}
  */
-function CalendarWeb() {
+function CalendarView() {
   const [events, setEvents] = useState([]);
   const calendarRef = useRef(null);
 
@@ -34,7 +44,9 @@ function CalendarWeb() {
   };
 
   const saveLocal = (list) => {
-    try { localStorage.setItem(LS_KEY, JSON.stringify(list)); } catch {}
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify(list));
+    } catch {}
   };
 
   // 초기 로드
@@ -54,7 +66,7 @@ function CalendarWeb() {
     headerToolbar: {
       left: 'prev,next today',
       center: 'title',
-      right: 'dayGridMonth,timeGridWeek,timeGridDay'
+      right: 'dayGridMonth,timeGridWeek,timeGridDay',
     },
     selectable: true,
     editable: true,
@@ -67,19 +79,20 @@ function CalendarWeb() {
         title: title.trim(),
         start: info.startStr,
         end: info.endStr,
-        allDay: info.allDay
+        allDay: info.allDay,
       };
-      setEvents(prev => {
+      setEvents((prev) => {
         const next = prev.concat(ev);
         saveLocal(next);
         return next;
       });
     },
     eventClick: (clickInfo) => {
-      if (!window.confirm(`"${clickInfo.event.title}" 삭제하시겠습니까?`)) return;
+      if (!window.confirm(`"${clickInfo.event.title}" 삭제하시겠습니까?`))
+        return;
       const id = clickInfo.event.id;
-      setEvents(prev => {
-        const next = prev.filter(e => e.id !== id);
+      setEvents((prev) => {
+        const next = prev.filter((e) => e.id !== id);
         saveLocal(next);
         return next;
       });
@@ -87,21 +100,27 @@ function CalendarWeb() {
     },
     eventChange: (changeInfo) => {
       const e = changeInfo.event;
-      setEvents(prev => {
-        const next = prev.map(ev =>
+      setEvents((prev) => {
+        const next = prev.map((ev) =>
           ev.id === e.id
-            ? { ...ev, title: e.title, start: e.start, end: e.end, allDay: e.allDay }
+            ? {
+                ...ev,
+                title: e.title,
+                start: e.start,
+                end: e.end,
+                allDay: e.allDay,
+              }
             : ev
         );
         saveLocal(next);
         return next;
       });
-    }
+    },
   };
 
   return (
     <div style={styles.container}>
-      <div style={styles.header}>🗓️ 캘린더</div>
+      <div style={styles.header}></div>
       <div style={styles.calendarBox}>
         <FullCalendar ref={calendarRef} {...calendarOptions} />
       </div>
@@ -109,4 +128,4 @@ function CalendarWeb() {
   );
 }
 
-export default CalendarWeb;
+export default CalendarView;

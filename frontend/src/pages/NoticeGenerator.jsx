@@ -1,73 +1,199 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { Routes, Route, Link, useLocation } from 'react-router-dom';
 
-// --- 🎨 스타일 정의 ---
+// 외부 라이브러리(FullCalendar)를 사용하지 않고 간단히 캘린더 UI만 구현합니다.
+const SimpleCalendarPlaceholder = () => {
+  const today = new Date();
+  const currentMonth = today.toLocaleString('default', {
+    month: 'long',
+    locale: 'ko-KR',
+  });
+  const currentYear = today.getFullYear();
+
+  const getMonthDays = (year, month) => {
+    const date = new Date(year, month - 1, 1);
+    const days = [];
+    let dayIndex = date.getDay(); // 0 (Sun) to 6 (Sat)
+
+    // 이전 달의 빈 공간 채우기
+    for (let i = 0; i < dayIndex; i++) {
+      days.push({ day: '', isCurrentMonth: false });
+    }
+
+    // 현재 달의 날짜 채우기
+    while (date.getMonth() === month - 1) {
+      days.push({
+        day: date.getDate(),
+        isCurrentMonth: true,
+        isToday: date.toDateString() === new Date().toDateString(),
+      });
+      date.setDate(date.getDate() + 1);
+    }
+    return days;
+  };
+
+  const daysInMonth = getMonthDays(currentYear, today.getMonth() + 1);
+
+  return (
+    <div
+      style={{
+        flexGrow: 1,
+        backgroundColor: '#fff',
+        borderRadius: '12px',
+        padding: '30px',
+        boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
+      }}
+    >
+      <h3
+        style={{
+          fontSize: '20px',
+          fontWeight: '700',
+          marginBottom: '20px',
+          color: '#212121',
+        }}
+      >
+        {currentYear}년 {currentMonth} 일정
+      </h3>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(7, 1fr)',
+          gap: '10px',
+        }}
+      >
+        {['일', '월', '화', '수', '목', '금', '토'].map((day) => (
+          <div
+            key={day}
+            style={{
+              fontWeight: '600',
+              color: day === '일' ? 'red' : '#6d5ef8',
+              textAlign: 'center',
+              paddingBottom: '10px',
+            }}
+          >
+            {day}
+          </div>
+        ))}
+        {daysInMonth.map((item, index) => (
+          <div
+            key={index}
+            style={{
+              padding: '15px 5px',
+              textAlign: 'center',
+              borderRadius: '8px',
+              backgroundColor: item.isToday
+                ? '#6d5ef8'
+                : item.isCurrentMonth
+                ? '#f9f9f9'
+                : 'transparent',
+              color: item.isToday
+                ? 'white'
+                : item.isCurrentMonth
+                ? '#212121'
+                : '#b0b0b0',
+              fontWeight: item.isToday ? '700' : '500',
+              cursor: item.isCurrentMonth ? 'pointer' : 'default',
+              transition: 'all 0.1s',
+            }}
+          >
+            {item.day}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 const COMPLETION_PANEL_WIDTH = '320px';
+const BORDER_COLOR = '#eee6e6';
+const MUTED_COLOR = '#8b8b8b';
+const TEXT_COLOR = '#212121';
+const PRIMARY_COLOR = '#6d5ef8';
+const LIGHT_HOVER_BG = 'rgba(109, 94, 248, 0.08)';
+
 const styles = {
   container: {
     display: 'flex',
-    backgroundColor: '#FFFAFA', // 세미콜론 제거
+    backgroundColor: '#fbf8f7',
     minHeight: '100vh',
-    fontFamily: 'Arial, sans-serif',
+    fontFamily:
+      'Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial',
+    color: TEXT_COLOR,
   },
   sidebar: {
-    width: '252px',
-    backgroundColor: 'white',
-    padding: '32px 32px',
+    width: '180px',
+    background:
+      'linear-gradient(160deg, #f5f3ff 0%, #ffffff 30%, #e8e6ff 100%)',
+    borderRight: `1px solid ${BORDER_COLOR}`,
+    padding: '40px 16px',
     display: 'flex',
     flexDirection: 'column',
-    position: 'sticky',
-    top: 0,
-    height: '100vh',
-    alignItems: 'center',
+    alignItems: 'flex-start',
+    gap: '24px',
+    boxShadow: 'inset -2px 0 6px rgba(109, 94, 248, 0.06)',
+    transition: 'all 0.3s ease',
+    minHeight: '100vh',
   },
   logo: {
-    color: '#57F',
-    fontFamily: 'Plus Jakarta Sans',
-    fontSize: '32px',
-    fontStyle: 'normal',
-    fontWeight: 600,
-    lineHeight: '150%' /* 48px */,
-    letterSpacing: '0.64px',
-    alignSelf: 'flex-start',
+    width: '72px',
+    height: '72px',
+    background: 'linear-gradient(135deg, #6d5ef8, #857aff)',
+    borderRadius: '16px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    fontWeight: '700',
+    color: '#fff',
+    boxShadow: '0 4px 10px rgba(109, 94, 248, 0.25)',
+    fontSize: '20px',
+    marginBottom: '10px',
   },
   navItem: {
     width: '100%',
-    padding: '10px 20px',
-    cursor: 'pointer',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '12px',
-    color: '#8E92BC',
-    fontWeight: '600',
+    textAlign: 'left',
+    padding: '10px 12px',
+    borderRadius: '12px',
+    color: MUTED_COLOR,
+    textDecoration: 'none',
+    fontSize: '14px',
+    fontWeight: '500',
     transition: 'all 0.2s ease',
+    cursor: 'pointer',
   },
-
   activeNavItem: {
-    backgroundColor: '#F5F5F7', // 이미지에 맞춰 배경색 조정
-    color: '#000', // 이미지에 맞춰 텍스트 색상 조정
+    background:
+      'linear-gradient(90deg, rgba(109,94,248,0.15), rgba(109,94,248,0.05))',
+    color: PRIMARY_COLOR,
+    fontWeight: '600',
+    borderLeft: `4px solid ${PRIMARY_COLOR}`,
+    paddingLeft: '16px',
+    borderRadius: '12px',
   },
-
+  nav: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '12px',
+    width: '100%',
+  },
   mainContent: {
     flexGrow: 1,
-    display: 'flex', // 내부 요소들을 세로로 배열하기 위해 Flex 설정
+    display: 'flex',
     flexDirection: 'column',
-    padding: '35px 35px 35px 35px', // 상하좌우 기본 패딩
-    // 우측 패널과의 충돌 방지를 위한 오른쪽 패딩 조정 (이미지 간격에 맞춤)
-    paddingRight: `calc(${COMPLETION_PANEL_WIDTH} + 35px)`,
+    padding: '28px',
     position: 'relative',
-    gap: '30px', // 헤더, 탭, 카드 영역 사이의 간격
+    gap: '18px',
   },
   header: {
     display: 'flex',
-    justifyContent: 'space-between', // 양 끝 정렬 (제목/우측 아이콘)
+    justifyContent: 'space-between',
     alignItems: 'center',
   },
   titleContainer: {
     alignSelf: 'flex-start',
   },
   title: {
-    color: '#141522',
-    fontFamily: 'Poppins',
+    color: TEXT_COLOR,
+    fontFamily: 'Inter',
     fontSize: '24px',
     fontStyle: 'normal',
     fontWeight: 600,
@@ -76,393 +202,492 @@ const styles = {
   },
   mainPanel: {
     display: 'flex',
-    gap: '30px',
+    gap: '18px',
     alignItems: 'stretch',
   },
   taskPanel: {
     flex: 1,
-    backgroundColor: 'white',
-    padding: '20x',
-    borderRadius: '8px',
-    boxShadow: '0 2px 10px rgba(0, 0, 0, 0.05)',
-    minHeight: '650px', // 최소 높이 지정하여 우측 패널과 대략적인 비율 맞추기
+    backgroundColor: '#ffffff',
+    padding: '20px',
+    borderRadius: '12px',
+    boxShadow: '0 6px 18px rgba(30,30,30,0.06)',
+    border: `1px solid ${BORDER_COLOR}`,
+    minHeight: '650px',
   },
   searchBarContainer: {
     position: 'relative',
     marginBottom: '30px',
-    backgroundColor: '#fff',
-    border: '1px solid #ddd',
-    borderRadius: '5px',
-    padding: '0 15px',
+    backgroundColor: 'white',
+    border: `1px solid ${BORDER_COLOR}`,
+    borderRadius: '10px',
+    padding: '0 12px',
     height: '40px',
     display: 'flex',
     alignItems: 'center',
+    minWidth: '240px',
   },
   searchBarInput: {
     border: 'none',
     outline: 'none',
     flexGrow: 1,
     fontSize: '15px',
+    color: TEXT_COLOR,
+    backgroundColor: 'transparent',
   },
   completionPanel: {
     width: COMPLETION_PANEL_WIDTH,
-    backgroundColor: 'white',
+    backgroundColor: '#ffffff',
     padding: '20px',
-    borderRadius: '8px',
-    boxShadow: '0 2px 10px rgba(0, 0, 0, 0.05)',
+    borderRadius: '12px',
+    boxShadow: '0 6px 18px rgba(30,30,30,0.06)',
+    border: `1px solid ${BORDER_COLOR}`,
     position: 'fixed',
-    right: '20px',
-    top: '30px',
-    height: 'calc(100vh - 60px)',
+    right: '28px',
+    top: '28px',
+    height: 'calc(100vh - 56px)',
     overflowY: 'auto',
     zIndex: 100,
   },
   inputField: {
-    width: 'calc(100% - 20px)',
-    padding: '10px 14px',
-    border: '1px solid #ddd',
-    borderRadius: '5px',
-    alignItems: 'center',
+    width: '100%',
+    padding: '14px 16px',
+    border: `1px solid ${BORDER_COLOR}`,
+    borderRadius: '12px',
     fontSize: '15px',
+    boxSizing: 'border-box',
+    transition: 'border-color 0.2s',
+  },
+  dateButton: {
+    width: '40px',
+    height: '40px',
+    minWidth: '40px',
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    fontSize: '14px',
+    cursor: 'pointer',
+    borderRadius: '10px',
+    border: `1px solid ${BORDER_COLOR}`,
+    fontWeight: '600',
+    transition: 'all 0.1s ease',
+    userSelect: 'none',
+  },
+  primaryButton: {
+    background: PRIMARY_COLOR,
+    color: '#fff',
+    border: 'none',
+    padding: '10px 16px',
+    borderRadius: '8px',
+    cursor: 'pointer',
+    fontWeight: '600',
+    boxShadow: '0 4px 12px rgba(109,94,248,0.3)',
+    transition: 'background-color 0.2s',
   },
 };
 
-// 기존 API_BASE 사용 대신 절대 ORIGIN 활용
-const BACKEND_ORIGIN =
-  window.__BACKEND_ORIGIN__ ||
-  process.env.REACT_APP_BACKEND_ORIGIN ||
-  'http://localhost:8000';
-const HEALTH_URL = `${BACKEND_ORIGIN}/api/notice/health`;
-const GENERATE_URL = `${BACKEND_ORIGIN}/api/notice/generate?llm=false`;
-
-// --- 🛠️ 컴포넌트 구현 ---
-function NoticeGenerator() {
-  // 탭/카테고리
-  const subTabs = ['회의', '모집', '행사', '공지', '변경', '사재문'];
+const NoticePage = () => {
   const [activeSubTab, setActiveSubTab] = useState('공지');
-
-  // 폼 상태
-  const [title, setTitle] = useState('s');
-  const [location, setLocation] = useState('d');
-  const [summary, setSummary] = useState('d');
-  const [deadline, setDeadline] = useState('04/09/2024');
-
-  // 요청 상태
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [generated, setGenerated] = useState([]);
-  const [health, setHealth] = useState('연결 확인 중...');
-
-  // 헬스 체크
-  useEffect(() => {
-    fetch(HEALTH_URL)
-      .then(r => {
-        if (r.ok) setHealth('백엔드 연결됨 ✅');
-        else setHealth('헬스 실패 ❌');
-      })
-      .catch(() => setHealth('연결 실패 ❌'));
-  }, []);
-
-  const renderHeader = () => (
-    <div style={styles.header}>
-      {/* 좌측 제목 */}
-      <div style={styles.titleContainer}>
-        <div style={styles.title}>
-          작성자
-          <br />
-          <span
-            style={{ fontSize: '14px', fontWeight: 'normal', color: '#666' }}
-          >
-            공지글을 만들어보세요!
-          </span>
-        </div>
-      </div>
-
-      {/* 우측 상단 유저 아이콘 및 달력 UI */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-        <span style={{ color: '#999', cursor: 'pointer' }}>🔔</span>
-        <img
-          src="https://via.placeholder.com/40"
-          alt="프로필 이미지"
-          style={{
-            width: '40px',
-            height: '40px',
-            borderRadius: '50%',
-            objectFit: 'cover',
-          }}
-        />
-
-        {/* 달력 UI */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '5px',
-            color: '#666',
-            fontSize: '14px',
-          }}
-        >
-          <span style={{ cursor: 'pointer', padding: '5px' }}>&lt;</span>
-          <span style={{ fontWeight: 'bold' }}>July 2024</span>
-          <span style={{ cursor: 'pointer', padding: '5px' }}>&gt;</span>
-
-          {/* 날짜 그리드 */}
-          <div style={{ display: 'flex', gap: '5px', marginLeft: '10px' }}>
-            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, index) => (
-              <div
-                key={day + index}
-                style={{
-                  width: '25px',
-                  height: '25px',
-                  display: 'flex',
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  color: index === 0 || index === 6 ? '#ff6666' : '#666',
-                  fontSize: '12px',
-                }}
-              >
-                {day}
-              </div>
-            ))}
-          </div>
-          <div style={{ display: 'flex', gap: '5px' }}>
-            {['10', '11', '12', '13', '14', '15', '16'].map((date) => (
-              <div
-                key={date}
-                style={{
-                  width: '25px',
-                  height: '25px',
-                  backgroundColor: date === '14' ? '#0056b3' : 'white',
-                  color: date === '14' ? 'white' : '#666',
-                  borderRadius: '4px',
-                  display: 'flex',
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  fontSize: '12px',
-                  cursor: 'pointer',
-                  border: date !== '14' ? '1px solid #eee' : 'none',
-                }}
-              >
-                {date}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+  const subTabs = ['회의', '모집', '행사', '공지', '변경', '사과문'];
 
   const renderTaskPanel = () => (
     <div style={styles.taskPanel}>
-      {/* 상단 탭 네비게이션 제거됨 (topTabs / activeTopTab 미사용) */}
-
-      {/* 검색 바 */}
       <div style={styles.searchBarContainer}>
         <input
           type="text"
           placeholder="Search Task"
           style={styles.searchBarInput}
         />
-        <span style={{ color: '#999', fontSize: '18px' }}>🔍</span>
+        <span style={{ color: MUTED_COLOR, fontSize: '18px' }}>🔍</span>
       </div>
-
-      {/* 공지글 작성 섹션 */}
-      <h2 style={{ fontSize: '18px', marginBottom: '20px', fontWeight: '600' }}>
+      <h2 style={{ fontSize: '20px', marginBottom: '25px', fontWeight: '700' }}>
         공지글 작성
       </h2>
-      <div style={{ fontSize: 12, color: '#666', marginBottom: 12 }}>상태: {health}</div>
-
-      {/* 서브 탭 (단일 선택) */}
-      <div style={{ display: 'flex', gap: '15px', marginBottom: '30px', fontSize: '14px' }}>
+      <div
+        style={{
+          display: 'flex',
+          gap: '20px',
+          marginBottom: '30px',
+          fontSize: '14px',
+        }}
+      >
         {subTabs.map((item) => (
-          <label key={item} style={{ display: 'flex', alignItems: 'center', gap: '5px', cursor: 'pointer' }}>
+          <label
+            key={item}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '5px',
+              cursor: 'pointer',
+            }}
+          >
             <input
               type="checkbox"
               checked={item === activeSubTab}
               onChange={() => setActiveSubTab(item)}
+              style={{ accentColor: PRIMARY_COLOR }}
             />
             {item}
           </label>
         ))}
       </div>
-
-      {/* 입력 필드 그룹 */}
-      <div style={{ marginBottom: '15px' }}>
-        <div style={{ fontSize: '14px', color: '#333', marginBottom: '5px', fontWeight: '600' }}>이름</div>
-        <input type="text" style={styles.inputField} value={title} onChange={(e) => setTitle(e.target.value)} />
-      </div>
-      <div style={{ marginBottom: '15px' }}>
-        <div style={{ fontSize: '14px', color: '#333', marginBottom: '5px', fontWeight: '600' }}>장소</div>
-        <input type="text" style={styles.inputField} value={location} onChange={(e) => setLocation(e.target.value)} />
-      </div>
-      <div style={{ marginBottom: '15px' }}>
-        <div style={{ fontSize: '14px', color: '#333', marginBottom: '5px', fontWeight: '600' }}>요약</div>
-        <input type="text" style={styles.inputField} value={summary} onChange={(e) => setSummary(e.target.value)} />
-      </div>
-      <div style={{ marginBottom: '15px' }}>
-        <div style={{ fontSize: '14px', color: '#333', marginBottom: '5px', fontWeight: '600' }}>마감일</div>
-        <input type="text" style={styles.inputField} value={deadline} onChange={(e) => setDeadline(e.target.value)} />
-      </div>
-
-      {/* 작성 버튼 */}
+      {['이름', '장소', '요약', '행사', '마감일'].map((label) => (
+        <div key={label} style={{ marginBottom: '20px' }}>
+          <div
+            style={{
+              fontSize: '14px',
+              color: MUTED_COLOR,
+              marginBottom: '8px',
+              fontWeight: '600',
+            }}
+          >
+            {label}
+          </div>
+          <input type="text" style={styles.inputField} />
+        </div>
+      ))}
       <button
-        onClick={async () => {
-          setError('');
-          if (!title.trim() || !location.trim()) {
-            setError('제목/장소는 필수입니다.');
-            return;
-          }
-          setLoading(true);
-          try {
-            const res = await fetch(GENERATE_URL, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                title: title.trim(),
-                date: deadline,
-                location: location.trim(),
-                summary: summary.trim(),
-                tags: [],
-                template_id: 1,
-                count: 4,
-                category: activeSubTab,
-              }),
-            });
-            const raw = await res.text();
-            if (raw.startsWith('<')) throw new Error('라우터 404 또는 프록시 설정 확인 필요');
-            const json = JSON.parse(raw);
-            if (!res.ok) throw new Error(json?.detail || `HTTP ${res.status}`);
-            setGenerated(json?.data?.notices || []);
-          } catch (e) {
-            setError(`생성 실패: ${e.message}`);
-            setGenerated([]);
-          } finally {
-            setLoading(false);
-          }
-        }}
-        style={{
-          backgroundColor: '#0066cc',
-          color: 'white',
-          padding: '12px 25px',
-          border: 'none',
-          borderRadius: '5px',
-          marginTop: '20px',
-          cursor: 'pointer',
-          fontWeight: 'bold',
-          alignSelf: 'flex-start',
-        }}
+        style={{ ...styles.primaryButton, alignSelf: 'flex-start' }}
+        onMouseOver={(e) => (e.currentTarget.style.backgroundColor = '#857aff')}
+        onMouseOut={(e) =>
+          (e.currentTarget.style.backgroundColor = PRIMARY_COLOR)
+        }
       >
-        {loading ? '생성 중...' : '공지글 작성하기'}
+        공지글 작성하기
       </button>
-      {error && <div style={{ color: '#d00', marginTop: 10, fontSize: 13 }}>{error}</div>}
     </div>
   );
 
-  // 결과 정규화 유틸
-  const normalizeNotice = (item, idx) => {
-    if (!item) return { id: idx, title: '제목 없음', date: '', place: '', body: [] };
-    // 템플릿/LLM 문자열
-    const raw = item.text || (typeof item === 'string' ? item : '');
-    if (raw) {
-      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      let title = lines[0] || '공지';
-      let date = ''; let place = ''; const body = [];
-      lines.slice(1).forEach(l => {
-        if (!date && /^일시\s*[:：]/.test(l)) date = l.replace(/^일시\s*[:：]\s*/, '');
-        else if (!place && /^장소\s*[:：]/.test(l)) place = l.replace(/^장소\s*[:：]\s*/, '');
-        else body.push(l);
-      });
-      return { id: item.id || `n-${idx}`, title, date, place, body };
-    }
-    // 객체 형태(키 존재 가정)
-    return {
-      id: item.id || `n-${idx}`,
-      title: item.title || '공지',
-      date: item.date || '',
-      place: item.location || item.place || '',
-      body: [item.summary || item.content || '']
-    };
-  };
-
   const renderCompletionPanel = () => (
     <div style={styles.completionPanel}>
-      <h2 style={{ fontSize: '18px', marginBottom: '15px', fontWeight: '600' }}>
-        공지글 작성 결과
+      <h2 style={{ fontSize: '20px', marginBottom: '20px', fontWeight: '700' }}>
+        공지글 작성 완료!
       </h2>
       <div
         style={{
-          border: '1px solid #ddd',
-          padding: '15px',
-          borderRadius: '5px',
-          backgroundColor: '#fff',
+          border: `1px solid ${BORDER_COLOR}`,
+          padding: '20px',
+          borderRadius: '8px',
+          backgroundColor: '#f9f9f9',
+          height: 'calc(100% - 70px)',
           display: 'flex',
           flexDirection: 'column',
-          gap: '12px',
+          justifyContent: 'space-between',
         }}
       >
-        {!loading && generated.length === 0 && (
-          <div style={{ color: '#666', fontSize: 14 }}>결과가 여기에 표시됩니다.</div>
-        )}
-        {loading && <div style={{ color: '#666', fontSize: 14 }}>생성 중...</div>}
-
-        {generated.map((item, idx) => {
-          const n = normalizeNotice(item, idx);
-          return (
-            <div
-              key={n.id}
-              style={{
-                border: '1px solid #e6e6e6',
-                padding: '12px 14px',
-                borderRadius: 8,
-                background: '#fafafa',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 6
-              }}
-            >
-              <div style={{ fontWeight: 600, fontSize: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ color: '#d13d8e' }}>📢</span>
-                {n.title}
-              </div>
-              {(n.date || n.place) && (
-                <div style={{ fontSize: 12, lineHeight: '1.5', color: '#444', display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  {n.date && <span>일시: {n.date}</span>}
-                  {n.place && <span>장소: {n.place}</span>}
-                </div>
-              )}
-              {n.body.length > 0 && (
-                <div style={{ fontSize: 12, lineHeight: '1.6', color: '#333' }}>
-                  {n.body.map((l, i) => <div key={i} style={{ whiteSpace: 'pre-wrap' }}>{l}</div>)}
-                </div>
-              )}
-            </div>
-          );
-        })}
+        <div style={{ flexGrow: 1, overflowY: 'auto' }}>
+          <div
+            style={{
+              fontWeight: 'bold',
+              fontSize: '16px',
+              marginBottom: '15px',
+              color: TEXT_COLOR,
+            }}
+          >
+            [Semicolon; 2025-1 Feedback 설문]
+          </div>
+          <p style={{ fontSize: '14px', lineHeight: '1.7', color: '#333' }}>
+            안녕하세요.
+          </p>
+          <div
+            style={{
+              fontSize: '14px',
+              lineHeight: '1.6',
+              marginTop: '20px',
+              padding: '10px',
+              backgroundColor: '#fff',
+              borderLeft: `4px solid ${PRIMARY_COLOR}`,
+              borderRadius: '4px',
+              color: '#333',
+            }}
+          >
+            📌 **설문 기간: 0000.00.00~0000.00.00**
+            <br />
+            📍 **링크: [설문 링크 삽입]**
+          </div>
+        </div>
+        <div style={{ textAlign: 'right', marginTop: '20px' }}>
+          <button
+            style={{
+              ...styles.primaryButton,
+              backgroundColor: '#1b5e20',
+              boxShadow: '0 4px 12px rgba(27, 94, 32, 0.4)',
+            }}
+            onMouseOver={(e) =>
+              (e.currentTarget.style.backgroundColor = '#2e7d32')
+            }
+            onMouseOut={(e) =>
+              (e.currentTarget.style.backgroundColor = '#1b5e20')
+            }
+          >
+            게시하기
+          </button>
+        </div>
       </div>
     </div>
   );
 
   return (
-    <div style={styles.container}>
-      {/* 1. 사이드바 */}
-      <div style={styles.sidebar}>
-        <div style={styles.logo}>OP</div>
-        <div style={{ ...styles.navItem }}>
-          <span style={{ fontSize: '18px' }}>💬</span> Overview
+    <>
+      <div style={styles.mainPanel}>{renderTaskPanel()}</div>
+      {renderCompletionPanel()}
+    </>
+  );
+};
+
+const CalendarPage = () => (
+  <div style={styles.mainPanel}>
+    <SimpleCalendarPlaceholder />
+  </div>
+);
+
+const OtherPage = ({ title }) => <div style={styles.mainPanel}></div>;
+
+// --- 레이아웃 컴포넌트 (Router 인식 및 사이드바) ----------------------------
+
+function NoticeGenerator() {
+  const location = useLocation();
+
+  const [selectedDayDate, setSelectedDayDate] = useState(new Date());
+  const [hoveredDate, setHoveredDate] = useState(null);
+
+  // 👈 navItems 배열에 경로(path)를 포함시킵니다.
+  const navItems = [
+    { label: 'Overview', path: '/' },
+    { label: 'Task', path: '/task' },
+    { label: 'Notice', path: '/notice' },
+    { label: 'Calendar', path: '/calendar' },
+    { label: 'Stats', path: '/stats' },
+  ];
+
+  const today = new Date();
+  const todayDay = today.getDay();
+  const diffToMonday = todayDay === 0 ? -6 : 1 - todayDay;
+  const startOfWeek = new Date(today);
+  startOfWeek.setDate(today.getDate() + diffToMonday);
+
+  const weekDays = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(startOfWeek);
+    d.setDate(startOfWeek.getDate() + i);
+    const dayLabels = ['일', '월', '화', '수', '목', '금', '토'];
+
+    return {
+      label: dayLabels[d.getDay()],
+      date: d.getDate().toString(),
+      fullDate: d,
+      isToday: d.toDateString() === today.toDateString(),
+    };
+  });
+
+  const getDateStyle = (dateItem) => {
+    const isSelected =
+      dateItem.fullDate.toDateString() === selectedDayDate.toDateString();
+    const isToday = dateItem.isToday;
+    const isHovered = dateItem.date === hoveredDate && !isSelected;
+    const baseColor = isHovered ? 'rgba(109, 94, 248, 0.1)' : '#fbf8f7';
+    const textColor = isSelected || isToday ? 'white' : TEXT_COLOR;
+    const boxBg = isSelected || isToday ? PRIMARY_COLOR : baseColor;
+    const shadow =
+      isSelected || isToday ? '0 3px 8px rgba(109, 94, 248, 0.3)' : 'none';
+
+    return {
+      ...styles.dateButton,
+      backgroundColor: boxBg,
+      color: textColor,
+      fontWeight: isSelected || isToday ? '600' : '500',
+      border: isSelected || isToday ? 'none' : `1px solid ${BORDER_COLOR}`,
+      boxShadow: shadow,
+      transform:
+        dateItem.date === hoveredDate && !isSelected
+          ? 'translateY(-2px)'
+          : 'none',
+    };
+  };
+
+  const getCurrentNavLabel = () => {
+    const currentPath =
+      location.pathname === '/' ? '/' : location.pathname.replace(/\/$/, '');
+    const activeItem = navItems.find((item) => item.path === currentPath);
+    return activeItem ? activeItem.label : 'Dashboard';
+  };
+
+  const renderHeader = () => {
+    const currentNavLabel = getCurrentNavLabel();
+    const currentMonth = weekDays[0].fullDate.getMonth();
+    const currentYear = weekDays[0].fullDate.getFullYear();
+    const monthName = currentMonth + 1;
+
+    const mainTitle = currentNavLabel === 'Notice' ? '' : currentNavLabel;
+    const subTitle =
+      currentNavLabel === 'Notice'
+        ? ''
+        : `환영합니다, ${currentNavLabel} 페이지입니다.`;
+
+    return (
+      <div style={styles.header}>
+        <div style={styles.titleContainer}>
+          <div style={styles.title}>
+            {mainTitle}
+            <br />
+            <span
+              style={{
+                fontSize: '16px',
+                fontWeight: 'normal',
+                color: MUTED_COLOR,
+              }}
+            >
+              {subTitle}
+            </span>
+          </div>
         </div>
-        {/* 활성화된 Task 메뉴 */}
-        <div style={{ ...styles.navItem, ...styles.activeNavItem }}>
-          <span style={{ fontSize: '18px' }}>📝</span> Task
+        {/* 우측 상단 유저 아이콘 및 달력 UI */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '30px' }}>
+          <span
+            style={{ color: MUTED_COLOR, cursor: 'pointer', fontSize: '20px' }}
+          ></span>
+
+          {/* 달력 UI - 미니 캘린더 디자인 반영 */}
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '10px',
+            }}
+          >
+            {/* 월/년도 헤더 */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '15px',
+                color: PRIMARY_COLOR,
+                fontSize: '15px',
+                fontWeight: '700',
+              }}
+            >
+              <span style={{ cursor: 'pointer', padding: '5px' }}>{'<'}</span>
+              <span>
+                {monthName}월 {currentYear}
+              </span>
+              <span style={{ cursor: 'pointer', padding: '5px' }}>{'>'}</span>
+            </div>
+            {/* 날짜 그리드 (요일 및 날짜) */}
+            <div
+              style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  gap: '10px',
+                  justifyContent: 'center',
+                  color: MUTED_COLOR,
+                  fontSize: '12px',
+                  fontWeight: '600',
+                }}
+              >
+                {weekDays.map((item, index) => (
+                  <div
+                    key={'day' + index}
+                    style={{ width: '40px', textAlign: 'center' }}
+                  >
+                    {item.label}
+                  </div>
+                ))}
+              </div>
+              {/* 날짜 버튼 */}
+              <div
+                style={{
+                  display: 'flex',
+                  gap: '10px',
+                  justifyContent: 'center',
+                }}
+              >
+                {weekDays.map((item) => (
+                  <div
+                    key={item.date}
+                    style={getDateStyle(item)}
+                    onClick={() => setSelectedDayDate(item.fullDate)}
+                    onMouseEnter={() => setHoveredDate(item.date)}
+                    onMouseLeave={() => setHoveredDate(null)}
+                  >
+                    {item.date}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const isNoticePage = location.pathname === '/notice';
+
+  return (
+    <div style={styles.container}>
+      {/* 1. 사이드바 (Sidebar) */}
+      <div style={styles.sidebar}>
+        <div style={styles.logo}>Ops</div>
+        <div style={styles.nav}>
+          {navItems.map((item) => {
+            // Overview 경로는 '/'이고, 나머지 경로는 '/path' 형태입니다.
+            const currentPath =
+              location.pathname === '/'
+                ? '/'
+                : location.pathname.replace(/\/$/, '');
+            const isActive = currentPath === item.path;
+
+            return (
+              <Link
+                key={item.path}
+                to={item.path} // 👈 Link 컴포넌트로 변경
+                style={{
+                  ...styles.navItem,
+                  // 👈 location.pathname을 기준으로 활성 스타일 적용
+                  ...(isActive && styles.activeNavItem),
+                }}
+                onMouseEnter={(e) => {
+                  if (!isActive) {
+                    e.currentTarget.style.backgroundColor = LIGHT_HOVER_BG;
+                    e.currentTarget.style.color = PRIMARY_COLOR;
+                    e.currentTarget.style.transform = 'translateX(4px)';
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (!isActive) {
+                    e.currentTarget.style.backgroundColor = 'transparent';
+                    e.currentTarget.style.color = MUTED_COLOR;
+                    e.currentTarget.style.transform = 'translateX(0)';
+                  }
+                }}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
         </div>
       </div>
 
       {/* 2. 메인 콘텐츠 영역 */}
-      <div style={styles.mainContent}>
+      <div
+        style={{
+          ...styles.mainContent,
+          paddingRight: isNoticePage
+            ? `calc(${COMPLETION_PANEL_WIDTH} + 50px)`
+            : '28px',
+        }}
+      >
         {renderHeader()}
-        {/* 3. 주요 패널 영역 (좌측: 공지 작성) */}
-        <div style={styles.mainPanel}>{renderTaskPanel()}</div>
-        {/* 4. 공지글 결과 (우측 패널) */}
-        {renderCompletionPanel()}
+
+        <Routes>
+          <Route path="/" element={<OtherPage title="Overview" />} />
+          <Route path="/task" element={<OtherPage title="Task" />} />
+          <Route path="/notice" element={<NoticePage />} />
+          <Route path="/calendar" element={<CalendarPage />} />
+          <Route path="/stats" element={<OtherPage title="Stats" />} />
+        </Routes>
+
+        {isNoticePage && <NoticePage />}
       </div>
     </div>
   );
