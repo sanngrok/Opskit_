@@ -639,7 +639,6 @@ function NoticeGenerator() {
   };
 
   const isNoticePage = location.pathname === '/notice';
-  const isCalendarPage = location.pathname === '/calendar';
 
   return (
     <div style={styles.container}>
