@@ -7,7 +7,6 @@ const TEXT_COLOR = '#212121';
 
 // 이미지 사이드바의 색상 및 스타일 변수
 const PRIMARY_COLOR = '#6d5ef8';
-const LIGHT_ACTIVE_BG = 'rgba(109, 94, 248, 0.15)';
 const LIGHT_HOVER_BG = 'rgba(109, 94, 248, 0.08)';
 
 const styles = {
@@ -200,7 +199,7 @@ const styles = {
 };
 
 // --- 🛠️ 컴포넌트 구현 ---
-function CalendarView() {
+function NoticeGenerator() {
   const [activeNav, setActiveNav] = useState('Notice');
   const [activeSubTab, setActiveSubTab] = useState(null);
   const [selectedDayDate, setSelectedDayDate] = useState(new Date());
@@ -604,4 +603,4 @@ function CalendarView() {
   );
 }
 
-export default CalendarView;
+export default NoticeGenerator;
