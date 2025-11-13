@@ -201,7 +201,7 @@ const styles = {
 
 // --- 🛠️ 컴포넌트 구현 ---
 function CalendarView() {
-  const [activeNav, setActiveNav] = useState(null);
+  const [activeNav, setActiveNav] = useState('Notice');
   const [activeSubTab, setActiveSubTab] = useState(null);
   const [selectedDayDate, setSelectedDayDate] = useState(new Date());
   const [hoveredDate, setHoveredDate] = useState(null);
