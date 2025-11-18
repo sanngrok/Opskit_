@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
@@ -119,10 +120,53 @@ function CalendarView() {
   };
 
   return (
-    <div style={styles.container}>
-      <div style={styles.header}></div>
-      <div style={styles.calendarBox}>
-        <FullCalendar ref={calendarRef} {...calendarOptions} />
+    <div className="dashboard-wrap">
+      <aside className="sidebar">
+        <div className="sidebar-top">
+          <div className="logo">Ops</div>
+        </div>
+
+        <nav className="nav">
+          <Link to="/" className="nav-item">
+            Overview
+          </Link>
+          <Link to="/task" className="nav-item">
+            Task
+          </Link>
+          <Link to="/notice" className="nav-item">
+            Notice
+          </Link>
+          <Link to="/calendar" className="nav-item active">
+            Calendar
+          </Link>
+          <Link to="/stats" className="nav-item">
+            Stats
+          </Link>
+        </nav>
+      </aside>
+
+      <div className="content-area">
+        <header className="content-header">
+          <div>
+            <h2 className="greeting">SemiColon;</h2>
+            <p className="greeting-sub">Manage your schedule today!</p>
+          </div>
+          <div className="header-right">
+            <input className="search" placeholder="Search Task" />
+            <div className="avatar">;;</div>
+          </div>
+        </header>
+
+        <div style={styles.container}>
+          <div style={styles.header}></div>
+          <div style={styles.calendarBox}>
+            <FullCalendar ref={calendarRef} {...calendarOptions} />
+          </div>
+        </div>
+
+        <footer className="content-footer">
+          <span>© {new Date().getFullYear()} OpsKit</span>
+        </footer>
       </div>
     </div>
   );
