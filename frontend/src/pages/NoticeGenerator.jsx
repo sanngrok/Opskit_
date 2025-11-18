@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Routes, Route, Link, useLocation } from 'react-router-dom';
+import axios from 'axios';
 
 // 외부 라이브러리(FullCalendar)를 사용하지 않고 간단히 캘린더 UI만 구현합니다.
 const SimpleCalendarPlaceholder = () => {
@@ -289,6 +290,96 @@ const NoticePage = () => {
   const [activeSubTab, setActiveSubTab] = useState('공지');
   const subTabs = ['회의', '모집', '행사', '공지', '변경', '사과문'];
 
+  // ✅ 입력 필드 상태 관리
+  const [formData, setFormData] = useState({
+    title: '',
+    location: '',
+    summary: '',
+    event: '',
+    deadline: '',
+  });
+
+  // ✅ 생성된 공지문 상태
+  const [generatedNotices, setGeneratedNotices] = useState([]);
+  const [selectedNotice, setSelectedNotice] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  // ✅ 입력 필드 변경 핸들러
+  const handleInputChange = (field, value) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+  };
+
+  // ✅ 공지문 생성 API 호출
+  const handleGenerateNotice = async () => {
+    setIsLoading(true);
+    setError('');
+
+    try {
+      console.log('📤 API 요청 시작:', {
+        title: formData.title,
+        category: activeSubTab,
+        deadline: formData.deadline,
+      });
+
+      const response = await axios.post('http://localhost:8000/api/notice/generate', {
+        title: formData.title || '제목 없음',
+        date: formData.deadline || new Date().toISOString(),
+        location: formData.location || '장소 미정',
+        summary: formData.summary || '',
+        category: activeSubTab,
+        tags: [activeSubTab],
+        count: 4,
+      });
+
+      console.log('📥 API 응답:', response.data);
+
+      // 응답 검증
+      if (!response.data) {
+        throw new Error('서버 응답이 비어있습니다.');
+      }
+
+      if (!response.data.options) {
+        console.error('❌ options 필드 없음:', response.data);
+        throw new Error('응답에 options 필드가 없습니다.');
+      }
+
+      if (!Array.isArray(response.data.options)) {
+        console.error('❌ options가 배열이 아님:', typeof response.data.options);
+        throw new Error('options가 배열 형식이 아닙니다.');
+      }
+
+      if (response.data.options.length === 0) {
+        throw new Error('생성된 공지문이 없습니다.');
+      }
+
+      console.log(`✅ 공지문 ${response.data.options.length}개 받음`);
+      setGeneratedNotices(response.data.options);
+      setSelectedNotice(response.data.options[0]);
+
+    } catch (err) {
+      console.error('❌ 공지문 생성 오류:', err);
+      
+      let errorMessage = '서버 연결에 실패했습니다.';
+      
+      if (err.response) {
+        // 서버가 응답을 보냈지만 에러 상태코드
+        errorMessage = err.response.data?.detail || err.response.data?.error || errorMessage;
+        console.error('서버 에러 응답:', err.response.data);
+      } else if (err.request) {
+        // 요청은 보냈지만 응답이 없음
+        errorMessage = '서버 응답이 없습니다. 백엔드가 실행 중인지 확인하세요.';
+      } else {
+        // 요청 설정 중 에러
+        errorMessage = err.message || errorMessage;
+      }
+      
+      setError(errorMessage);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const renderTaskPanel = () => (
     <div style={styles.taskPanel}>
       <div style={styles.searchBarContainer}>
@@ -330,8 +421,16 @@ const NoticePage = () => {
           </label>
         ))}
       </div>
-      {['이름', '장소', '요약', '행사', '마감일'].map((label) => (
-        <div key={label} style={{ marginBottom: '20px' }}>
+
+      {/* ✅ 입력 필드들 */}
+      { [
+        { label: '이름', field: 'title' },
+        { label: '장소', field: 'location' },
+        { label: '요약', field: 'summary' },
+        { label: '행사', field: 'event' },
+        { label: '마감일', field: 'deadline', type: 'datetime-local' },
+      ].map(({ label, field, type = 'text' }) => (
+        <div key={field} style={{ marginBottom: '20px' }}>
           <div
             style={{
               fontSize: '14px',
@@ -342,17 +441,45 @@ const NoticePage = () => {
           >
             {label}
           </div>
-          <input type="text" style={styles.inputField} />
+          <input
+            type={type}
+            value={formData[field]}
+            onChange={(e) => handleInputChange(field, e.target.value)}
+            style={styles.inputField}
+          />
         </div>
       ))}
+
+      {/* ✅ 에러 메시지 */}
+      {error && (
+        <div
+          style={{
+            color: 'red',
+            fontSize: '14px',
+            marginBottom: '10px',
+            padding: '10px',
+            backgroundColor: '#ffe6e6',
+            borderRadius: '8px',
+          }}
+        >
+          {error}
+        </div>
+      )}
+
+      {/* ✅ 생성 버튼 */}
       <button
-        style={{ ...styles.primaryButton, alignSelf: 'flex-start' }}
-        onMouseOver={(e) => (e.currentTarget.style.backgroundColor = '#857aff')}
-        onMouseOut={(e) =>
-          (e.currentTarget.style.backgroundColor = PRIMARY_COLOR)
-        }
+        style={{
+          ...styles.primaryButton,
+          alignSelf: 'flex-start',
+          opacity: isLoading ? 0.6 : 1,
+          cursor: isLoading ? 'not-allowed' : 'pointer',
+        }}
+        onClick={handleGenerateNotice}
+        disabled={isLoading}
+        onMouseOver={(e) => !isLoading && (e.currentTarget.style.backgroundColor = '#857aff')}
+        onMouseOut={(e) => !isLoading && (e.currentTarget.style.backgroundColor = PRIMARY_COLOR)}
       >
-        공지글 작성하기
+        {isLoading ? '생성 중...' : '공지글 작성하기'}
       </button>
     </div>
   );
@@ -360,7 +487,7 @@ const NoticePage = () => {
   const renderCompletionPanel = () => (
     <div style={styles.completionPanel}>
       <h2 style={{ fontSize: '20px', marginBottom: '20px', fontWeight: '700' }}>
-        공지글 작성 완료!
+        {generatedNotices.length > 0 ? '공지글 작성 완료!' : '공지글 미리보기'}
       </h2>
       <div
         style={{
@@ -374,6 +501,27 @@ const NoticePage = () => {
           justifyContent: 'space-between',
         }}
       >
+        {/* ✅ 생성된 공지문 선택 드롭다운 */}
+        {generatedNotices.length > 0 && (
+          <div style={{ marginBottom: '15px' }}>
+            <select
+              style={{
+                ...styles.inputField,
+                padding: '10px',
+                fontSize: '14px',
+              }}
+              value={selectedNotice}
+              onChange={(e) => setSelectedNotice(e.target.value)}
+            >
+              {generatedNotices.map((notice, idx) => (
+                <option key={idx} value={notice}>
+                  버전 {idx + 1}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
         <div style={{ flexGrow: 1, overflowY: 'auto' }}>
           <div
             style={{
@@ -383,40 +531,34 @@ const NoticePage = () => {
               color: TEXT_COLOR,
             }}
           >
-            [Semicolon; 2025-1 Feedback 설문]
+            {formData.title || '[제목을 입력하세요]'}
           </div>
-          <p style={{ fontSize: '14px', lineHeight: '1.7', color: '#333' }}>
-            안녕하세요.
-          </p>
           <div
             style={{
               fontSize: '14px',
-              lineHeight: '1.6',
-              marginTop: '20px',
-              padding: '10px',
-              backgroundColor: '#fff',
-              borderLeft: `4px solid ${PRIMARY_COLOR}`,
-              borderRadius: '4px',
+              lineHeight: '1.7',
               color: '#333',
+              whiteSpace: 'pre-wrap',
             }}
           >
-            📌 **설문 기간: 0000.00.00~0000.00.00**
-            <br />
-            📍 **링크: [설문 링크 삽입]**
+            {selectedNotice || '공지문을 생성하면 여기에 표시됩니다.'}
           </div>
         </div>
+
         <div style={{ textAlign: 'right', marginTop: '20px' }}>
           <button
             style={{
               ...styles.primaryButton,
-              backgroundColor: '#1b5e20',
-              boxShadow: '0 4px 12px rgba(27, 94, 32, 0.4)',
+              backgroundColor: generatedNotices.length > 0 ? '#1b5e20' : '#ccc',
+              boxShadow: generatedNotices.length > 0 ? '0 4px 12px rgba(27, 94, 32, 0.4)' : 'none',
+              cursor: generatedNotices.length > 0 ? 'pointer' : 'not-allowed',
             }}
+            disabled={generatedNotices.length === 0}
             onMouseOver={(e) =>
-              (e.currentTarget.style.backgroundColor = '#2e7d32')
+              generatedNotices.length > 0 && (e.currentTarget.style.backgroundColor = '#2e7d32')
             }
             onMouseOut={(e) =>
-              (e.currentTarget.style.backgroundColor = '#1b5e20')
+              generatedNotices.length > 0 && (e.currentTarget.style.backgroundColor = '#1b5e20')
             }
           >
             게시하기

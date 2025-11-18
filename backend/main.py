@@ -1,18 +1,24 @@
 # backend/main.py
 from pathlib import Path
 from dotenv import load_dotenv
+import sys
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+import logging
+
+# 표준 출력 버퍼링 비활성화
+sys.stdout.reconfigure(line_buffering=True)
 
 # 1) .env를 최상단에서 확실히 로드
 load_dotenv(dotenv_path=Path(__file__).with_name(".env"), override=True)
 
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+# 로깅 설정
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
 
-# 2) 라우터 임포트
-from routes import notice, events, stats, templates
-from routes.debug import router as debug_router  # 디버그
-
-# 3) 앱 생성
 app = FastAPI(
     title="OpsKit API",
     description="내부 운영 자동화 툴 API",
@@ -32,17 +38,23 @@ app.add_middleware(
 )
 
 # 5) 라우터 등록 — prefix 명시 중요!
-app.include_router(debug_router,   prefix="/api/debug",    tags=["Debug"])      # ✅ 여기!
-app.include_router(notice.router,  prefix="/api/notice",   tags=["공지 생성"])
-app.include_router(events.router,  prefix="/api/events",   tags=["일정 관리"])
-app.include_router(stats.router,   prefix="/api/stats",    tags=["통계 분석"])
-app.include_router(templates.router, prefix="/api/templates", tags=["템플릿 관리"])
+try:
+    from routes.notice_routes import notice_router
+    app.include_router(notice_router, prefix="/api/notice", tags=["notice"])
+    logger.info("✅ Notice 라우터 등록 완료")
+except Exception as e:
+    logger.error(f"⚠️ Notice 라우터 등록 실패: {e}")
 
-# 6) 헬스체크
 @app.get("/")
 def read_root():
-    return {"message": "🧭 OpsKit API v1.0"}
+    logger.info("📍 Root 엔드포인트 호출")
+    return {"message": "OpsKit Backend API", "status": "running"}
 
 @app.get("/health")
 def health_check():
     return {"status": "healthy"}
+
+if __name__ == "__main__":
+    import uvicorn
+    logger.info("🚀 서버 시작 중...")
+    uvicorn.run(app, host="0.0.0.0", port=8000, log_level="info")
