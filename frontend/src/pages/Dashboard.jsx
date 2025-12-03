@@ -1,16 +1,37 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import '../styles/Dashboard.css';
+// 1. 로고 이미지 불러오기
+import SemicolonLogo from '../static/logo.png';
+
+const LS_KEY = 'ops_calendar_events_v1';
 
 function Dashboard() {
   const [activeTab, setActiveTab] = useState('Assigned');
-  const [selectedDay, setSelectedDay] = useState(null);
+  
+  // 캘린더 관련 상태
   const [tasks, setTasks] = useState([]);
   const [notices, setNotices] = useState([]);
+  const [calendarEvents, setCalendarEvents] = useState([]);
+  
+  // 3. 선택된 날짜 초기값을 null로 변경 (아무것도 선택 안 된 상태)
+  const [selectedDateStr, setSelectedDateStr] = useState(null);
 
   const [projectName, setProjectName] = useState('');
   const [description, setDescription] = useState('');
   const [deadline, setDeadline] = useState('');
+
+  // 캘린더 데이터 로드
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (raw) {
+        setCalendarEvents(JSON.parse(raw));
+      }
+    } catch (error) {
+      console.error('Failed to load calendar events', error);
+    }
+  }, []);
 
   const handleAssign = () => {
     if (!projectName.trim() || !description.trim() || !deadline.trim()) {
@@ -39,12 +60,14 @@ function Dashboard() {
   };
 
   const handleApprove = (taskId) => {
+    const approvedTask = tasks.find((t) => t.id === taskId);
+    
     setTasks((prev) =>
       prev.map((task) =>
         task.id === taskId ? { ...task, status: 'Pending' } : task
       )
     );
-    const approvedTask = tasks.find((t) => t.id === taskId);
+
     if (approvedTask) {
       setNotices((prev) => [
         {
@@ -54,8 +77,20 @@ function Dashboard() {
         },
         ...prev,
       ]);
+
+      const newEvent = {
+        id: `${Date.now()}_auto`,
+        title: approvedTask.title,
+        start: approvedTask.date, 
+        allDay: true
+      };
+
+      const updatedEvents = [...calendarEvents, newEvent];
+      setCalendarEvents(updatedEvents);
+      localStorage.setItem(LS_KEY, JSON.stringify(updatedEvents));
+      
+      alert('승인 완료! 작업이 Calendar와 Pending 탭에 등록되었습니다.');
     }
-    alert('승인 완료! 작업이 Pending 탭으로 이동했습니다.');
   };
 
   const handleReject = (taskId) => {
@@ -78,42 +113,77 @@ function Dashboard() {
     }
   });
 
+  // --- 월간 캘린더 로직 ---
   const today = new Date();
-  const todayDay = today.getDay();
-  const diffToMonday = todayDay === 0 ? -6 : 1 - todayDay;
-  const startOfWeek = new Date(today);
-  startOfWeek.setDate(today.getDate() + diffToMonday);
-  const weekDays = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(startOfWeek);
-    d.setDate(startOfWeek.getDate() + i);
-    return {
-      label: d.getDate(),
-      fullDate: d,
-      isToday: d.toDateString() === today.toDateString(),
-    };
-  });
+  const [currentDate, setCurrentDate] = useState(today);
 
-  const handleDayClick = (d) => {
-    setSelectedDay(d.label);
-    const y = d.fullDate.getFullYear();
-    const m = (d.fullDate.getMonth() + 1).toString().padStart(2, '0');
-    const day = d.fullDate.getDate().toString().padStart(2, '0');
-    alert(`${y}/${m}/${day} 일정 페이지로 이동합니다.`);
+  // 2. 날짜 오류 수정을 위한 로컬 시간 포맷 함수
+  const getLocalDateString = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   };
+
+  const getDaysInMonth = (year, month) => {
+    const date = new Date(year, month, 1);
+    const days = [];
+    
+    const firstDayIndex = date.getDay(); 
+    
+    for (let i = 0; i < firstDayIndex; i++) {
+      days.push({ day: '', fullDate: null });
+    }
+
+    while (date.getMonth() === month) {
+      // 2. 수정된 날짜 문자열 생성 방식 적용 (UTC 문제 해결)
+      const dateString = getLocalDateString(date);
+      
+      days.push({
+        day: date.getDate(),
+        fullDate: new Date(date),
+        dateString: dateString
+      });
+      date.setDate(date.getDate() + 1);
+    }
+    return days;
+  };
+
+  const currentYear = currentDate.getFullYear();
+  const currentMonth = currentDate.getMonth();
+  const monthDays = getDaysInMonth(currentYear, currentMonth);
+
+  const handleDayClick = (dayItem) => {
+    if (!dayItem.fullDate) return;
+    setSelectedDateStr(dayItem.dateString);
+  };
+
+  const hasEvent = (dateString) => {
+    if (!dateString) return false;
+    return calendarEvents.some(e => e.start === dateString);
+  };
+
+  const selectedDayEvents = calendarEvents.filter(
+    (e) => e.start === selectedDateStr
+  );
 
   return (
     <div className="dashboard-wrap">
       <aside className="sidebar">
         <div className="sidebar-top">
-          <div className="logo">Ops</div>
+          {/* 1. 로고 이미지 적용 및 기존 배경 스타일 제거 */}
+          <div className="logo" style={{ background: 'transparent', boxShadow: 'none' }}>
+            <img 
+              src={SemicolonLogo} 
+              alt="OpsKit Logo" 
+              style={{ width: '100%', height: '100%', objectFit: 'contain'}} 
+            />
+          </div>
         </div>
 
         <nav className="nav">
           <Link to="/" className="nav-item active">
             Overview
-          </Link>
-          <Link to="/task" className="nav-item">
-            Task
           </Link>
           <Link to="/notice" className="nav-item">
             Notice
@@ -172,9 +242,10 @@ function Dashboard() {
                     onChange={(e) => setDescription(e.target.value)}
                   />
 
-                  <label className="input-label">Project Deadline</label>
+                  <label className="input-label">Project Deadline (YYYY-MM-DD)</label>
                   <input
                     className="input"
+                    placeholder="2024-01-01"
                     value={deadline}
                     onChange={(e) => setDeadline(e.target.value)}
                   />
@@ -225,7 +296,7 @@ function Dashboard() {
             </div>
 
             <div className="card notices-card">
-              <h3>최근 공지</h3>
+              <h3>최근 공지 (승인된 작업)</h3>
               {notices.length > 0 ? (
                 <div className="notice-boxes">
                   {notices.map((n) => (
@@ -244,29 +315,73 @@ function Dashboard() {
           <aside className="side-col">
             <div className="card calendar-card">
               <div className="calendar-header">
+                <span 
+                  className="cal-nav-btn" 
+                  onClick={() => setCurrentDate(new Date(currentYear, currentMonth - 1, 1))}
+                >
+                  &lt;
+                </span>
                 <strong>
-                  {today.toLocaleString('default', { month: 'long' })}{' '}
-                  {today.getFullYear()}
+                  {currentDate.toLocaleString('default', { month: 'long' })}{' '}
+                  {currentYear}
                 </strong>
+                <span 
+                  className="cal-nav-btn" 
+                  onClick={() => setCurrentDate(new Date(currentYear, currentMonth + 1, 1))}
+                >
+                  &gt;
+                </span>
               </div>
-              <div className="calendar-week">
-                {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((h) => (
+              
+              <div className="calendar-month-grid">
+                {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((h) => (
                   <div key={h} className="day-header">
                     {h}
                   </div>
                 ))}
-                {weekDays.map((d) => (
-                  <button
-                    key={d.label}
-                    className={`day 
-                      ${d.isToday ? 'today' : ''} 
-                      ${selectedDay === d.label ? 'selected' : ''}`}
-                    onClick={() => handleDayClick(d)}
-                  >
-                    {d.label}
-                  </button>
-                ))}
+                {monthDays.map((d, i) => {
+                  const isToday = d.fullDate && d.fullDate.toDateString() === today.toDateString();
+                  const isEventDay = hasEvent(d.dateString);
+                  // 3. 선택된 날짜가 null이면 하이라이트 하지 않음
+                  const isSelected = selectedDateStr && d.dateString === selectedDateStr;
+                  
+                  return (
+                    <button
+                      key={i}
+                      className={`day 
+                        ${d.day === '' ? 'empty' : ''}
+                        ${isToday ? 'today' : ''} 
+                        ${isSelected ? 'selected' : ''}`}
+                      onClick={() => d.day !== '' && handleDayClick(d)}
+                    >
+                      {d.day}
+                      {isEventDay && <div className="event-dot"></div>}
+                    </button>
+                  );
+                })}
               </div>
+
+              {/* 하단 일정 표시 영역 */}
+              <div className="calendar-footer">
+                <h4 className="selected-date-title">
+                  {selectedDateStr ? `${selectedDateStr} 일정` : '날짜를 선택해주세요'}
+                </h4>
+                <div className="daily-events-list">
+                  {selectedDateStr && selectedDayEvents.length > 0 ? (
+                    selectedDayEvents.map((ev, idx) => (
+                      <div key={ev.id || idx} className="event-list-item">
+                        <span className="event-time-dot">●</span>
+                        <span className="event-title">{ev.title}</span>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="no-events">
+                      {selectedDateStr ? '등록된 일정이 없습니다.' : '일정을 확인하려면 날짜를 클릭하세요.'}
+                    </p>
+                  )}
+                </div>
+              </div>
+
             </div>
 
             <div className="card upload-card">
@@ -277,10 +392,11 @@ function Dashboard() {
               </p>
               <button
                 className="btn upload-btn"
-                onClick={() => alert('파일 업로드 기능 준비 중입니다!')}
+                onClick={() => document.getElementById("csvUploadTrigger").click()}
               >
                 Drag&drop or Upload
               </button>
+              <Link to="/stats" id="csvUploadTrigger" style={{display:'none'}}></Link>
             </div>
           </aside>
         </div>
@@ -294,5 +410,3 @@ function Dashboard() {
 }
 
 export default Dashboard;
-
-// NOTE: Prisma 적용은 캘린더/백엔드 이벤트 CRUD에만 영향. 이 파일은 변경 없음.
