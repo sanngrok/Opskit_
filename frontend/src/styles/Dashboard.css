@@ -42,8 +42,10 @@ body,html,#root{ height:100%; }
 }
 
 .logo {
-  width: 72px;
-  height: 72px;
+  position: relative;
+  left: 15px;
+  width: 100px;
+  height: 100px;
   background: linear-gradient(135deg, var(--accent), #857aff);
   border-radius: 16px;
   display: flex;
@@ -153,7 +155,7 @@ body,html,#root{ height:100%; }
 /* ===== MAIN GRID ===== */
 .main-grid{
   display:grid;
-  grid-template-columns: 1fr 320px;
+  grid-template-columns: 1fr 360px; /* 오른쪽 컬럼을 조금 더 넓게 조정 */
   gap:18px;
   align-items:start;
 }
@@ -267,40 +269,63 @@ body,html,#root{ height:100%; }
   justify-content: flex-end;
 }
 
-/* ===== 미니 캘린더 디자인 ===== */
-/* ===== 캘린더 카드 확장 ===== */
+/* ===== 미니 캘린더 디자인 (확장됨) ===== */
 .calendar-card {
   padding: 24px;
   background: var(--panel);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   border: 1px solid var(--border);
-  min-height: 250px; /* 전체 박스 높이 약간 늘림 */
+  min-height: 420px; /* 높이 증가 */
 }
 
 .calendar-header {
   text-align: center;
   font-weight: 700;
-  margin-bottom: 12px;
+  margin-bottom: 20px;
   color: var(--accent);
-  font-size: 15px;
+  font-size: 18px; /* 폰트 크기 증가 */
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
-.calendar-week {
+/* 월간 달력 그리드 */
+.calendar-month-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 8px;
+  gap: 8px; /* 간격 조정 */
+}
+
+.day-header {
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 600;
+  margin-bottom: 10px;
 }
 
 .day {
+  position: relative;
   text-align: center;
-  padding: 14px 0; /* 세로 길이 늘림 */
-  border-radius: 10px; /* 살짝 둥글게 */
+  height: 45px; /* 높이 고정으로 정사각형 느낌 */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
   font-size: 14px;
   background: var(--soft);
   transition: all 0.2s ease;
   box-shadow: inset 0 -1px 0 rgba(0,0,0,0.05);
   cursor: pointer;
+  border: none;
+}
+
+.day.empty {
+  background: transparent;
+  cursor: default;
+  box-shadow: none;
 }
 
 .day.selected {
@@ -311,30 +336,43 @@ body,html,#root{ height:100%; }
   box-shadow: 0 3px 8px rgba(109, 94, 248, 0.3);
 }
 
-.day:hover {
+.day:hover:not(.empty) {
   background: rgba(109, 94, 248, 0.1);
   color: var(--accent);
-  cursor: pointer;
   transform: translateY(-2px);
 }
 
 .day.today {
-  background: var(--accent);
-  color: white;
-  font-weight: 600;
-  box-shadow: 0 3px 8px rgba(109, 94, 248, 0.3);
+  background: #f0edff;
+  color: var(--accent);
+  font-weight: 700;
+  border: 1px solid var(--accent);
+}
+
+/* 캘린더 이벤트 점 (Dot) */
+.event-dot {
+  width: 5px;
+  height: 5px;
+  background-color: #ff6b9d;
+  border-radius: 50%;
+  margin-top: 4px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}
+
+.day.selected .event-dot {
+  background-color: #fff;
 }
 
 /* ===== 업로드 카드 개선 ===== */
 .upload-card {
-  margin-top: 24px; /* 기존 카드와의 거리 넓힘 */
-  padding: 32px; /* 내부 여백도 약간 확대 */
+  margin-top: 24px;
+  padding: 32px;
   background: var(--panel);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   border: 1px solid var(--border);
   text-align: center;
-  min-height: 280px; /* CSV 업로드 칸 크기도 조금 키움 */
+  min-height: 280px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -343,7 +381,7 @@ body,html,#root{ height:100%; }
 }
 
 .upload-illustration {
-  font-size: 44px; /* 아이콘 좀 더 크게 */
+  font-size: 44px;
   text-align: center;
   margin-bottom: 8px;
 }
@@ -366,8 +404,8 @@ body,html,#root{ height:100%; }
 /* ===== 업로드 버튼 (Drop 영역) 개선 ===== */
 .upload-btn {
   width: 100%;
-  padding: 16px 20px; /* 조금 더 커짐 */
-  border-radius: 20px; /* 더 둥글게 */
+  padding: 16px 20px;
+  border-radius: 20px;
   border: 2px dashed var(--border);
   background: #f8f6ff;
   cursor: pointer;
@@ -401,7 +439,7 @@ body,html,#root{ height:100%; }
 .task-section {
   display: flex;
   flex-direction: column;
-  gap: 16px; /* 카드 간격 추가 */
+  gap: 16px;
 }
 
 .task-box {
@@ -440,7 +478,6 @@ body,html,#root{ height:100%; }
   transform: scale(1.01);
 }
 
-/* 제목과 날짜를 시각적으로 분리 */
 .notice-item-box strong {
   display: block;
   font-size: 15px;
