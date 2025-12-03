@@ -156,6 +156,22 @@ function Statistics() {
   // ✅ 색상 팔레트
   const COLORS = ["#6d5ef8", "#9a8cff", "#ff6b9d", "#ffc947", "#4ecdc4", "#45b7d1"];
 
+  // 안전한 라벨 축약
+  const safeLabel = (s) => {
+    if (!s) return '';
+    const str = String(s);
+    return str.length > 18 ? str.slice(0, 16) + '…' : str;
+  };
+
+  // 차트 공통 레이아웃 스타일
+  const chartBoxStyle = {
+    border: '1px solid #eee',
+    borderRadius: '12px',
+    background: '#fff',
+    padding: '16px',
+    boxShadow: '0 4px 10px rgba(0,0,0,0.04)',
+  };
+
   return (
     <div className="dashboard-wrap">
       <aside className="sidebar">
@@ -255,82 +271,130 @@ function Statistics() {
               {aggregatedData.length > 0 && (
                 <>
                   <h2 className="section-title">📊 집계 통계</h2>
-                  {aggregatedData.map((agg, index) => (
-                    <div key={index} className="chart-wrap" style={{ marginBottom: "30px" }}>
-                      <h3 style={{ marginBottom: "15px", fontSize: "16px" }}>
-                        {agg.header} 집계 (총 {agg.total}명)
-                      </h3>
+                  {aggregatedData.map((agg, index) => {
+                    // 항목 정리: 값 기준 내림차순, 상위 12개까지만 사용
+                    const itemsSorted = [...agg.items]
+                      .sort((a, b) => (b.value || 0) - (a.value || 0))
+                      .slice(0, 12)
+                      .map((it) => ({ ...it, name: safeLabel(it.name) }));
 
-                      {/* 바 차트 */}
-                      <ResponsiveContainer width="100%" height={300}>
-                        <BarChart data={agg.items}>
-                          <CartesianGrid strokeDasharray="3 3" />
-                          <XAxis dataKey="name" />
-                          <YAxis />
-                          <Tooltip />
-                          <Legend />
-                          <Bar dataKey="value" fill="#6d5ef8">
-                            {agg.items.map((entry, idx) => (
-                              <Cell key={`cell-${idx}`} fill={COLORS[idx % COLORS.length]} />
-                            ))}
-                          </Bar>
-                        </BarChart>
-                      </ResponsiveContainer>
+                    const hasData = (agg.total || 0) > 0 && itemsSorted.length > 0;
 
-                      {/* 파이 차트 (항목이 6개 이하일 때만) */}
-                      {agg.items.length <= 6 && (
-                        <ResponsiveContainer width="100%" height={300} style={{ marginTop: "20px" }}>
-                          <PieChart>
-                            <Pie
-                              data={agg.items}
-                              cx="50%"
-                              cy="50%"
-                              labelLine={true}
-                              label={({ name, value, percent }) => 
-                                `${name}: ${value}명 (${((percent || 0) * 100).toFixed(0)}%)`
-                              }
-                              outerRadius={100}
-                              dataKey="value"
-                            >
-                              {agg.items.map((entry, idx) => (
-                                <Cell key={`cell-${idx}`} fill={COLORS[idx % COLORS.length]} />
-                              ))}
-                            </Pie>
-                            <Tooltip 
-                              formatter={(value) => [`${value}명`, '']}
-                            />
-                            <Legend />
-                          </PieChart>
-                        </ResponsiveContainer>
-                      )}
+                    return (
+                      <div key={index} style={{ marginBottom: '30px' }}>
+                        <div style={{ marginBottom: '10px', fontSize: '16px', fontWeight: 600 }}>
+                          {agg.header} 집계 (총 {agg.total}명)
+                        </div>
 
-                      {/* 상세 통계 */}
-                      <div
-                        style={{
-                          marginTop: "15px",
-                          padding: "15px",
-                          backgroundColor: "#f9f9f9",
-                          borderRadius: "8px",
-                        }}
-                      >
-                        {agg.items.map((item, idx) => (
+                        {!hasData ? (
+                          <div className="empty-text" style={{ marginTop: '10px' }}>
+                            ⚠️ 집계 가능한 데이터가 없습니다.
+                          </div>
+                        ) : (
                           <div
-                            key={idx}
                             style={{
-                              display: "flex",
-                              justifyContent: "space-between",
-                              padding: "5px 0",
+                              display: 'grid',
+                              gridTemplateColumns: itemsSorted.length <= 6 ? '1fr 1fr' : '1fr',
+                              gap: '16px',
                             }}
                           >
-                            <span style={{ fontWeight: "600" }}>{item.name}:</span>
-                            <span>
-                              {item.count}명 ({((item.count / agg.total) * 100).toFixed(1)}%)
-                            </span>
+                            {/* 막대 차트 박스 */}
+                            <div style={{ ...chartBoxStyle, minHeight: 340 }}>
+                              <ResponsiveContainer width="100%" height={300}>
+                                <BarChart
+                                  data={itemsSorted}
+                                  margin={{ top: 10, right: 20, left: 20, bottom: 40 }}
+                                >
+                                  <CartesianGrid strokeDasharray="3 3" />
+                                  <XAxis
+                                    dataKey="name"
+                                    tick={{ fontSize: 12 }}
+                                    interval={0}
+                                    angle={-30}
+                                    textAnchor="end"
+                                  />
+                                  <YAxis tick={{ fontSize: 12 }} allowDecimals={false} />
+                                  <Tooltip formatter={(value) => [`${value}명`, '']} />
+                                  <Legend />
+                                  <Bar
+                                    dataKey="value"
+                                    maxBarSize={40}
+                                    radius={[6, 6, 0, 0]}
+                                    fill="#6d5ef8"
+                                  >
+                                    {itemsSorted.map((entry, idx) => (
+                                      <Cell key={`cell-b-${idx}`} fill={COLORS[idx % COLORS.length]} />
+                                    ))}
+                                  </Bar>
+                                </BarChart>
+                              </ResponsiveContainer>
+                            </div>
+
+                            {/* 파이 차트 박스: 항목 2~6개, 총합 > 0일 때만 */}
+                            {itemsSorted.length >= 2 && itemsSorted.length <= 6 && agg.total > 0 && (
+                              <div style={{ ...chartBoxStyle, minHeight: 340 }}>
+                                <ResponsiveContainer width="100%" height={300}>
+                                  <PieChart>
+                                    <Pie
+                                      data={itemsSorted}
+                                      cx="50%"
+                                      cy="50%"
+                                      labelLine={true}
+                                      label={({ name, value, percent }) =>
+                                        `${name}: ${value}명 (${((percent || 0) * 100).toFixed(0)}%)`
+                                      }
+                                      outerRadius={100}
+                                      dataKey="value"
+                                      isAnimationActive={false}
+                                    >
+                                      {itemsSorted.map((entry, idx) => (
+                                        <Cell
+                                          key={`cell-p-${idx}`}
+                                          fill={COLORS[idx % COLORS.length]}
+                                        />
+                                      ))}
+                                    </Pie>
+                                    <Tooltip formatter={(value) => [`${value}명`, '']} />
+                                    <Legend />
+                                  </PieChart>
+                                </ResponsiveContainer>
+                              </div>
+                            )}
                           </div>
-                        ))}
+                        )}
+
+                        {/* 상세 통계 박스 */}
+                        {hasData && (
+                          <div
+                            style={{
+                              marginTop: '12px',
+                              padding: '12px',
+                              backgroundColor: '#f9f9f9',
+                              borderRadius: '8px',
+                              border: '1px solid #eee',
+                            }}
+                          >
+                            {itemsSorted.map((item, idx) => (
+                              <div
+                                key={idx}
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  padding: '6px 0',
+                                  fontSize: 14,
+                                }}
+                              >
+                                <span style={{ fontWeight: '600' }}>{item.name}:</span>
+                                <span>
+                                  {item.count}명 ({(((item.count || 0) / (agg.total || 1)) * 100).toFixed(1)}%)
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </>
               )}
 
