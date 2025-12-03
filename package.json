@@ -1,5 +1,9 @@
 {
   "devDependencies": {
     "prisma": "^6.19.0"
+  },
+  "dependencies": {
+    "@fullcalendar/google-calendar": "^6.1.19",
+    "gapi-script": "^1.2.0"
   }
 }
