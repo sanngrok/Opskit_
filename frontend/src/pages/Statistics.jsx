@@ -16,7 +16,9 @@ import {
   Pie,
   Cell,
 } from "recharts";
+import "../styles/Dashboard.css"; // 사이드바 스타일 적용
 import "../styles/Statistics.css";
+import SemicolonLogo from '../static/logo.png'; // 로고 이미지
 
 function Statistics() {
   const [data, setData] = useState([]);
@@ -88,15 +90,11 @@ function Statistics() {
       return;
     }
 
-    console.log("📂 파일 선택됨:", file.name);
-
     Papa.parse(file, {
       header: true,
       skipEmptyLines: true,
       delimiter: ",",
       complete: (results) => {
-        console.log("✅ CSV Parsed:", results.data);
-
         if (!results.data || results.data.length === 0) {
           alert("⚠️ CSV 파일에 데이터가 없습니다!");
           return;
@@ -121,18 +119,12 @@ function Statistics() {
           return converted;
         });
 
-        console.log("📊 변환된 데이터:", parsedData);
-
         const allHeaders = Object.keys(parsedData[0]);
-        console.log("📋 헤더:", allHeaders);
-
         setHeaders(allHeaders);
         setData(parsedData);
 
-        // 데이터 집계
         const aggregated = aggregateData(parsedData, allHeaders);
         setAggregatedData(aggregated);
-        console.log("📊 집계된 데이터:", aggregated);
       },
       error: (err) => {
         console.error("❌ CSV 파싱 에러:", err);
@@ -176,15 +168,18 @@ function Statistics() {
     <div className="dashboard-wrap">
       <aside className="sidebar">
         <div className="sidebar-top">
-          <div className="logo">Ops</div>
+          <div className="logo" style={{ background: 'transparent', boxShadow: 'none' }}>
+            <img 
+              src={SemicolonLogo} 
+              alt="OpsKit Logo" 
+              style={{ width: '100%', height: '100%', objectFit: 'contain'}} 
+            />
+          </div>
         </div>
 
         <nav className="nav">
           <Link to="/" className="nav-item">
             Overview
-          </Link>
-          <Link to="/task" className="nav-item">
-            Task
           </Link>
           <Link to="/notice" className="nav-item">
             Notice
@@ -272,7 +267,7 @@ function Statistics() {
                 <>
                   <h2 className="section-title">📊 집계 통계</h2>
                   {aggregatedData.map((agg, index) => {
-                    // 항목 정리: 값 기준 내림차순, 상위 12개까지만 사용
+                    // 항목 정리
                     const itemsSorted = [...agg.items]
                       .sort((a, b) => (b.value || 0) - (a.value || 0))
                       .slice(0, 12)
@@ -330,7 +325,7 @@ function Statistics() {
                               </ResponsiveContainer>
                             </div>
 
-                            {/* 파이 차트 박스: 항목 2~6개, 총합 > 0일 때만 */}
+                            {/* 파이 차트 박스 */}
                             {itemsSorted.length >= 2 && itemsSorted.length <= 6 && agg.total > 0 && (
                               <div style={{ ...chartBoxStyle, minHeight: 340 }}>
                                 <ResponsiveContainer width="100%" height={300}>

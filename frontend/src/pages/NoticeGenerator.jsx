@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Routes, Route, Link, useLocation } from 'react-router-dom';
 import axios from 'axios';
+import '../styles/Dashboard.css'; // 사이드바 스타일 적용을 위해 추가
+import SemicolonLogo from '../static/logo.png'; // 로고 이미지
 
 // 외부 라이브러리(FullCalendar)를 사용하지 않고 간단히 캘린더 UI만 구현합니다.
 const SimpleCalendarPlaceholder = () => {
@@ -110,72 +112,9 @@ const BORDER_COLOR = '#eee6e6';
 const MUTED_COLOR = '#8b8b8b';
 const TEXT_COLOR = '#212121';
 const PRIMARY_COLOR = '#6d5ef8';
-const LIGHT_HOVER_BG = 'rgba(109, 94, 248, 0.08)';
 
 const styles = {
-  container: {
-    display: 'flex',
-    backgroundColor: '#fbf8f7',
-    minHeight: '100vh',
-    fontFamily:
-      'Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial',
-    color: TEXT_COLOR,
-  },
-  sidebar: {
-    width: '180px',
-    background:
-      'linear-gradient(160deg, #f5f3ff 0%, #ffffff 30%, #e8e6ff 100%)',
-    borderRight: `1px solid ${BORDER_COLOR}`,
-    padding: '40px 16px',
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'flex-start',
-    gap: '24px',
-    boxShadow: 'inset -2px 0 6px rgba(109, 94, 248, 0.06)',
-    transition: 'all 0.3s ease',
-    minHeight: '100vh',
-  },
-  logo: {
-    width: '72px',
-    height: '72px',
-    background: 'linear-gradient(135deg, #6d5ef8, #857aff)',
-    borderRadius: '16px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    fontWeight: '700',
-    color: '#fff',
-    boxShadow: '0 4px 10px rgba(109, 94, 248, 0.25)',
-    fontSize: '20px',
-    marginBottom: '10px',
-  },
-  navItem: {
-    width: '100%',
-    textAlign: 'left',
-    padding: '10px 12px',
-    borderRadius: '12px',
-    color: MUTED_COLOR,
-    textDecoration: 'none',
-    fontSize: '14px',
-    fontWeight: '500',
-    transition: 'all 0.2s ease',
-    cursor: 'pointer',
-  },
-  activeNavItem: {
-    background:
-      'linear-gradient(90deg, rgba(109,94,248,0.15), rgba(109,94,248,0.05))',
-    color: PRIMARY_COLOR,
-    fontWeight: '600',
-    borderLeft: `4px solid ${PRIMARY_COLOR}`,
-    paddingLeft: '16px',
-    borderRadius: '12px',
-  },
-  nav: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '12px',
-    width: '100%',
-  },
+  // 기존 컨테이너 및 사이드바 스타일 제거 (Dashboard.css 사용)
   mainContent: {
     flexGrow: 1,
     display: 'flex',
@@ -290,7 +229,6 @@ const NoticePage = () => {
   const [activeSubTab, setActiveSubTab] = useState('공지');
   const subTabs = ['회의', '모집', '행사', '공지', '변경', '사과문'];
 
-  // ✅ 입력 필드 상태 관리
   const [formData, setFormData] = useState({
     title: '',
     location: '',
@@ -299,29 +237,20 @@ const NoticePage = () => {
     deadline: '',
   });
 
-  // ✅ 생성된 공지문 상태
   const [generatedNotices, setGeneratedNotices] = useState([]);
   const [selectedNotice, setSelectedNotice] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // ✅ 입력 필드 변경 핸들러
   const handleInputChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
-  // ✅ 공지문 생성 API 호출
   const handleGenerateNotice = async () => {
     setIsLoading(true);
     setError('');
 
     try {
-      console.log('📤 API 요청 시작:', {
-        title: formData.title,
-        category: activeSubTab,
-        deadline: formData.deadline,
-      });
-
       const response = await axios.post('http://localhost:8000/api/notice/generate', {
         title: formData.title || '제목 없음',
         date: formData.deadline || new Date().toISOString(),
@@ -332,49 +261,16 @@ const NoticePage = () => {
         count: 4,
       });
 
-      console.log('📥 API 응답:', response.data);
-
-      // 응답 검증
-      if (!response.data) {
-        throw new Error('서버 응답이 비어있습니다.');
+      if (!response.data || !response.data.options) {
+        throw new Error('서버 응답이 올바르지 않습니다.');
       }
 
-      if (!response.data.options) {
-        console.error('❌ options 필드 없음:', response.data);
-        throw new Error('응답에 options 필드가 없습니다.');
-      }
-
-      if (!Array.isArray(response.data.options)) {
-        console.error('❌ options가 배열이 아님:', typeof response.data.options);
-        throw new Error('options가 배열 형식이 아닙니다.');
-      }
-
-      if (response.data.options.length === 0) {
-        throw new Error('생성된 공지문이 없습니다.');
-      }
-
-      console.log(`✅ 공지문 ${response.data.options.length}개 받음`);
       setGeneratedNotices(response.data.options);
       setSelectedNotice(response.data.options[0]);
 
     } catch (err) {
       console.error('❌ 공지문 생성 오류:', err);
-      
-      let errorMessage = '서버 연결에 실패했습니다.';
-      
-      if (err.response) {
-        // 서버가 응답을 보냈지만 에러 상태코드
-        errorMessage = err.response.data?.detail || err.response.data?.error || errorMessage;
-        console.error('서버 에러 응답:', err.response.data);
-      } else if (err.request) {
-        // 요청은 보냈지만 응답이 없음
-        errorMessage = '서버 응답이 없습니다. 백엔드가 실행 중인지 확인하세요.';
-      } else {
-        // 요청 설정 중 에러
-        errorMessage = err.message || errorMessage;
-      }
-      
-      setError(errorMessage);
+      setError('공지문 생성 중 오류가 발생했습니다.');
     } finally {
       setIsLoading(false);
     }
@@ -422,8 +318,7 @@ const NoticePage = () => {
         ))}
       </div>
 
-      {/* ✅ 입력 필드들 */}
-      { [
+      {[
         { label: '이름', field: 'title' },
         { label: '장소', field: 'location' },
         { label: '요약', field: 'summary' },
@@ -450,23 +345,12 @@ const NoticePage = () => {
         </div>
       ))}
 
-      {/* ✅ 에러 메시지 */}
       {error && (
-        <div
-          style={{
-            color: 'red',
-            fontSize: '14px',
-            marginBottom: '10px',
-            padding: '10px',
-            backgroundColor: '#ffe6e6',
-            borderRadius: '8px',
-          }}
-        >
+        <div style={{ color: 'red', fontSize: '14px', marginBottom: '10px' }}>
           {error}
         </div>
       )}
 
-      {/* ✅ 생성 버튼 */}
       <button
         style={{
           ...styles.primaryButton,
@@ -476,8 +360,6 @@ const NoticePage = () => {
         }}
         onClick={handleGenerateNotice}
         disabled={isLoading}
-        onMouseOver={(e) => !isLoading && (e.currentTarget.style.backgroundColor = '#857aff')}
-        onMouseOut={(e) => !isLoading && (e.currentTarget.style.backgroundColor = PRIMARY_COLOR)}
       >
         {isLoading ? '생성 중...' : '공지글 작성하기'}
       </button>
@@ -501,7 +383,6 @@ const NoticePage = () => {
           justifyContent: 'space-between',
         }}
       >
-        {/* ✅ 생성된 공지문 선택 드롭다운 */}
         {generatedNotices.length > 0 && (
           <div style={{ marginBottom: '15px' }}>
             <select
@@ -550,16 +431,9 @@ const NoticePage = () => {
             style={{
               ...styles.primaryButton,
               backgroundColor: generatedNotices.length > 0 ? '#1b5e20' : '#ccc',
-              boxShadow: generatedNotices.length > 0 ? '0 4px 12px rgba(27, 94, 32, 0.4)' : 'none',
               cursor: generatedNotices.length > 0 ? 'pointer' : 'not-allowed',
             }}
             disabled={generatedNotices.length === 0}
-            onMouseOver={(e) =>
-              generatedNotices.length > 0 && (e.currentTarget.style.backgroundColor = '#2e7d32')
-            }
-            onMouseOut={(e) =>
-              generatedNotices.length > 0 && (e.currentTarget.style.backgroundColor = '#1b5e20')
-            }
           >
             게시하기
           </button>
@@ -584,18 +458,14 @@ const CalendarPage = () => (
 
 const OtherPage = ({ title }) => <div style={styles.mainPanel}></div>;
 
-// --- 레이아웃 컴포넌트 (Router 인식 및 사이드바) ----------------------------
-
 function NoticeGenerator() {
   const location = useLocation();
 
   const [selectedDayDate, setSelectedDayDate] = useState(new Date());
   const [hoveredDate, setHoveredDate] = useState(null);
 
-  // 👈 navItems 배열에 경로(path)를 포함시킵니다.
   const navItems = [
     { label: 'Overview', path: '/' },
-    { label: 'Task', path: '/task' },
     { label: 'Notice', path: '/notice' },
     { label: 'Calendar', path: '/calendar' },
     { label: 'Stats', path: '/stats' },
@@ -681,13 +551,10 @@ function NoticeGenerator() {
             </span>
           </div>
         </div>
-        {/* 우측 상단 유저 아이콘 및 달력 UI */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '30px' }}>
           <span
             style={{ color: MUTED_COLOR, cursor: 'pointer', fontSize: '20px' }}
           ></span>
-
-          {/* 달력 UI - 미니 캘린더 디자인 반영 */}
           <div
             style={{
               display: 'flex',
@@ -696,7 +563,6 @@ function NoticeGenerator() {
               gap: '10px',
             }}
           >
-            {/* 월/년도 헤더 */}
             <div
               style={{
                 display: 'flex',
@@ -713,7 +579,6 @@ function NoticeGenerator() {
               </span>
               <span style={{ cursor: 'pointer', padding: '5px' }}>{'>'}</span>
             </div>
-            {/* 날짜 그리드 (요일 및 날짜) */}
             <div
               style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}
             >
@@ -736,7 +601,6 @@ function NoticeGenerator() {
                   </div>
                 ))}
               </div>
-              {/* 날짜 버튼 */}
               <div
                 style={{
                   display: 'flex',
@@ -766,52 +630,43 @@ function NoticeGenerator() {
   const isNoticePage = location.pathname === '/notice';
 
   return (
-    <div style={styles.container}>
-      {/* 1. 사이드바 (Sidebar) */}
-      <div style={styles.sidebar}>
-        <div style={styles.logo}>Ops</div>
-        <div style={styles.nav}>
+    <div className="dashboard-wrap">
+      {/* 사이드바 영역: Dashboard.css 스타일 사용 */}
+      <aside className="sidebar">
+        <div className="sidebar-top">
+          <div className="logo" style={{ background: 'transparent', boxShadow: 'none' }}>
+            <img 
+              src={SemicolonLogo} 
+              alt="OpsKit Logo" 
+              style={{ width: '100%', height: '100%', objectFit: 'contain'}} 
+            />
+          </div>
+        </div>
+
+        <nav className="nav">
           {navItems.map((item) => {
-            // Overview 경로는 '/'이고, 나머지 경로는 '/path' 형태입니다.
             const currentPath =
               location.pathname === '/'
                 ? '/'
                 : location.pathname.replace(/\/$/, '');
             const isActive = currentPath === item.path;
-
+            
             return (
               <Link
                 key={item.path}
-                to={item.path} // 👈 Link 컴포넌트로 변경
-                style={{
-                  ...styles.navItem,
-                  // 👈 location.pathname을 기준으로 활성 스타일 적용
-                  ...(isActive && styles.activeNavItem),
-                }}
-                onMouseEnter={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.backgroundColor = LIGHT_HOVER_BG;
-                    e.currentTarget.style.color = PRIMARY_COLOR;
-                    e.currentTarget.style.transform = 'translateX(4px)';
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.backgroundColor = 'transparent';
-                    e.currentTarget.style.color = MUTED_COLOR;
-                    e.currentTarget.style.transform = 'translateX(0)';
-                  }
-                }}
+                to={item.path}
+                className={`nav-item ${isActive ? 'active' : ''}`}
               >
                 {item.label}
               </Link>
             );
           })}
-        </div>
-      </div>
+        </nav>
+      </aside>
 
-      {/* 2. 메인 콘텐츠 영역 */}
+      {/* 메인 콘텐츠 영역 */}
       <div
+        className="content-area"
         style={{
           ...styles.mainContent,
           paddingRight: isNoticePage
@@ -823,7 +678,6 @@ function NoticeGenerator() {
 
         <Routes>
           <Route path="/" element={<OtherPage title="Overview" />} />
-          <Route path="/task" element={<OtherPage title="Task" />} />
           <Route path="/notice" element={<NoticePage />} />
           <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/stats" element={<OtherPage title="Stats" />} />
